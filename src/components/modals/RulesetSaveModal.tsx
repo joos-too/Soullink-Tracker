@@ -33,7 +33,7 @@ const RulesetSaveModal: React.FC<RulesetSaveModalProps> = ({
   rulesetOverwriteName,
 }) => {
   const { t } = useTranslation();
-  const { containerRef } = useFocusTrap(isOpen);
+  const { containerRef } = useFocusTrap(isOpen, isLoading ? null : onClose);
   const titleId = useId();
   const modalMessage =
     reason === "switch"

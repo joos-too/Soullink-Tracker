@@ -81,7 +81,7 @@ const SelectEvolveModal: React.FC<SelectEvolveModalProps> = ({
   );
   const playerRadioRefs = useRef<(HTMLInputElement | null)[]>([]);
   const evoRadioRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const { containerRef } = useFocusTrap(true);
+  const { containerRef } = useFocusTrap(true, onClose);
   const titleId = useId();
 
   const evolvablePlayers = useMemo(() => {

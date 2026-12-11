@@ -1,3 +1,4 @@
+import { useEscapeDismiss } from "@/src/hooks/useEscapeDismiss";
 import { useImageConsent } from "@/src/contexts/ImageConsentContext";
 import PageLayout from "@/src/components/layout/PageLayout";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -70,6 +71,7 @@ const HomePage: React.FC<HomePageProps> = ({
   const { t, i18n } = useTranslation();
   const { decision } = useImageConsent();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEscapeDismiss(mobileMenuOpen, () => setMobileMenuOpen(false), -1);
   const [isDark, setIsDark] = useState(getDarkMode());
   const [filterOpen, setFilterOpen] = useState(false);
   const [displayNamePromptDismissed, setDisplayNamePromptDismissed] =

@@ -23,8 +23,12 @@ export default function ImageConsentModal({
   const titleId = useId();
   const descriptionId = useId();
   const [host] = useState(() => document.createElement("div"));
-  const { containerRef } = useFocusTrap(true);
   const [saving, setSaving] = useState(false);
+  const { containerRef } = useFocusTrap(
+    true,
+    requireDecision || saving ? null : onClose,
+    3,
+  );
   const [error, setError] = useState(false);
 
   useLayoutEffect(() => {
@@ -61,16 +65,7 @@ export default function ImageConsentModal({
   };
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/50 p-4"
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === "Escape") {
-          event.preventDefault();
-          if (!requireDecision && !saving) onClose();
-        }
-      }}
-    >
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
       <div
         ref={containerRef}
         role="dialog"

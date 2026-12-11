@@ -139,9 +139,6 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     useState<TrackerMember | null>(null);
   const [showRulesetPicker, setShowRulesetPicker] = useState(false);
   const [showRulesetSyncModal, setShowRulesetSyncModal] = useState(false);
-  const { containerRef: removeModalRef } = useFocusTrap(
-    Boolean(memberPendingRemoval),
-  );
   const removeModalTitleId = useId();
   const playerCount = Math.min(
     Math.max(playerNames.length, MIN_PLAYER_COUNT),
@@ -233,6 +230,11 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     setMemberPendingRemoval(null);
     setMemberActionError(null);
   };
+
+  const { containerRef: removeModalRef } = useFocusTrap(
+    Boolean(memberPendingRemoval),
+    handleCancelRemoveMember,
+  );
 
   const handleOpenRulesetSyncModal = () => {
     if (isGuest) return;

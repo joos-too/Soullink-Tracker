@@ -22,7 +22,7 @@ const DeleteTrackerModal: React.FC<DeleteTrackerModalProps> = ({
   error,
 }) => {
   const { t } = useTranslation();
-  const { containerRef } = useFocusTrap(isOpen);
+  const { containerRef } = useFocusTrap(isOpen, isDeleting ? null : onCancel);
   const titleId = useId();
   if (!isOpen) return null;
 

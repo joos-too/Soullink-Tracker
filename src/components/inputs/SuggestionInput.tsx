@@ -112,6 +112,12 @@ const SuggestionInput = <TSuggestion,>({
       setOpen(false);
       return;
     }
+    if (e.key === "Escape" && open && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      searchSeq.current += 1;
+      setOpen(false);
+      return;
+    }
     if (!open || loading || suggestions.length === 0) return;
 
     if (e.key === "ArrowDown") {
@@ -125,8 +131,6 @@ const SuggestionInput = <TSuggestion,>({
     } else if (e.key === "Enter" && activeIndex >= 0) {
       e.preventDefault();
       selectSuggestion(suggestions[activeIndex]);
-    } else if (e.key === "Escape") {
-      setOpen(false);
     }
   };
 

@@ -138,7 +138,8 @@ test("anonymous image consent gates requests and clears the service-worker cache
   await expect(consent).toHaveCount(0);
   await expect(query).toHaveValue("Pikachu");
   await expect(blocked).toBeFocused();
-  await search.getByRole("button", { name: "Close", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveCount(0);
   const legendary = page
     .getByText("Legendary encounters", { exact: true })
     .locator("..");

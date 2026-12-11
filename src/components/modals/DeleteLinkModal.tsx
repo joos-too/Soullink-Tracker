@@ -32,7 +32,7 @@ const DeleteLinkModal: React.FC<DeleteLinkModalProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const locale = normalizeLanguage(i18n.language);
-  const { containerRef } = useFocusTrap(isOpen);
+  const { containerRef } = useFocusTrap(isOpen && Boolean(pair), onClose);
   const titleId = useId();
   const imageStyle = usePokemonImageStyle();
 

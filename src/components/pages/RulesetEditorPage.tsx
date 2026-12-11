@@ -52,7 +52,6 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { containerRef: confirmModalRef } = useFocusTrap(confirmDeleteOpen);
   const confirmModalTitleId = useId();
 
   const selectedRuleset = useMemo(
@@ -60,6 +59,13 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
     [rulesets, selectedId],
   );
   const isPreset = Boolean(selectedRuleset?.isPreset);
+  const closeDeleteConfirmation = () => setConfirmDeleteOpen(false);
+  const showDeleteConfirmation =
+    confirmDeleteOpen && selectedRuleset && !isPreset;
+  const { containerRef: confirmModalRef } = useFocusTrap(
+    Boolean(showDeleteConfirmation),
+    closeDeleteConfirmation,
+  );
 
   const applyDraftFrom = useCallback(
     (source?: Partial<Ruleset> | null, copyName: boolean = false) => {
@@ -498,7 +504,7 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
         </div>
       </PageLayout>
 
-      {confirmDeleteOpen && selectedRuleset && !selectedRuleset.isPreset && (
+      {showDeleteConfirmation && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-3">
           <div
             ref={confirmModalRef}
@@ -517,7 +523,7 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
               </h2>
               <button
                 type="button"
-                onClick={() => setConfirmDeleteOpen(false)}
+                onClick={closeDeleteConfirmation}
                 className={`text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 rounded-md ${focusRingClasses}`}
                 aria-label={t("common.close")}
               >
@@ -532,7 +538,7 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setConfirmDeleteOpen(false)}
+                onClick={closeDeleteConfirmation}
                 className={`inline-flex items-center gap-2 rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700 ${focusRingClasses}`}
               >
                 {t("common.cancel")}

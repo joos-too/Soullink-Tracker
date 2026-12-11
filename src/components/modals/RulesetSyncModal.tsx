@@ -18,7 +18,7 @@ const RulesetSyncModal: React.FC<RulesetSyncModalProps> = ({
   onConfirm,
 }) => {
   const { t } = useTranslation();
-  const { containerRef } = useFocusTrap(isOpen);
+  const { containerRef } = useFocusTrap(isOpen, onClose);
   const titleId = useId();
   if (!isOpen) return null;
 

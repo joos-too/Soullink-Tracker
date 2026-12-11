@@ -46,8 +46,12 @@ it("requires a game version and retains the form after a submission error", asyn
 
   rerender(modal(true));
   expect(dialog.getByRole("button", { name: "Creating…" })).toBeDisabled();
+  await user.keyboard("{Escape}");
+  expect(onClose).not.toHaveBeenCalled();
   rerender(modal(false, "Could not create tracker."));
   expect(dialog.getByText("Could not create tracker.")).toBeVisible();
   expect(dialog.getByLabelText("Title")).toHaveValue("First run");
   expect(dialog.getByRole("button", { name: "Create tracker" })).toBeEnabled();
+  await user.keyboard("{Escape}");
+  expect(onClose).toHaveBeenCalledOnce();
 });
