@@ -76,10 +76,10 @@ export default function LegalPage({
                 <p>
                   {t("legalNotice.email")}:{" "}
                   <a
-                    href="mailto:jlzmk56@gmail.com"
+                    href="mailto:privacy@soullink-tracker.de"
                     className={`wrap-break-word rounded-sm underline ${focusRingClasses}`}
                   >
-                    jlzmk56@gmail.com
+                    privacy@soullink-tracker.de
                   </a>
                 </p>
               </section>
