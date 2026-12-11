@@ -16,13 +16,13 @@ ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
 
 RUN npm run build
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.29-alpine AS runtime
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 RUN mkdir -p /maintenance-src /maintenance/fonts && \
     cp -r /usr/share/nginx/html/fonts /maintenance-src/fonts
-COPY maintenance.html /maintenance-src/maintenance.html
+COPY docker/maintenance.html /maintenance-src/maintenance.html
 COPY docker/maintenance-entrypoint.sh /maintenance-entrypoint.sh
 RUN chmod +x /maintenance-entrypoint.sh
 

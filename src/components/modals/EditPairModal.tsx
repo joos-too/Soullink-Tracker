@@ -1,5 +1,5 @@
 import React, { useId, useState } from "react";
-import type { LinkEditPayload, Pokemon } from "@/types.ts";
+import type { LinkEditPayload, Pokemon } from "@/src/types/domain.ts";
 import {
   focusRingClasses,
   focusRingInputClasses,
@@ -115,7 +115,7 @@ const EditPairModal: React.FC<EditPairModalProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const locale = normalizeLanguage(i18n.language);
-  const { containerRef } = useFocusTrap(true);
+  const { containerRef } = useFocusTrap(true, onClose);
   const titleId = useId();
   const memberToDraft = (member?: Pokemon): PokemonDraft => ({
     name:

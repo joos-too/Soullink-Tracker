@@ -1,3 +1,4 @@
+import PageLayout from "@/src/components/layout/PageLayout";
 import React, { useId, useMemo, useState } from "react";
 import {
   MAX_PLAYER_COUNT,
@@ -12,7 +13,7 @@ import type {
   TrackerMember,
   UserSettings,
   VariableRival,
-} from "@/types.ts";
+} from "@/src/types/domain.ts";
 import {
   FiArrowLeft,
   FiAlertTriangle,
@@ -36,7 +37,7 @@ import {
 import { sectionHeadingClasses } from "@/src/styles/sectionHeading.ts";
 import ToggleSwitch from "@/src/components/toggles/ToggleSwitch.tsx";
 import TriStateToggle from "@/src/components/toggles/TriStateToggle.tsx";
-import Tooltip from "@/src/components/other/Tooltip.tsx";
+import Tooltip from "@/src/components/ui/Tooltip.tsx";
 import { useTranslation } from "react-i18next";
 import { getLocalizedRivalEntry } from "@/src/services/gameLocalization.ts";
 import RulesetPicker from "@/src/components/pickers/RulesetPicker.tsx";
@@ -138,9 +139,6 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     useState<TrackerMember | null>(null);
   const [showRulesetPicker, setShowRulesetPicker] = useState(false);
   const [showRulesetSyncModal, setShowRulesetSyncModal] = useState(false);
-  const { containerRef: removeModalRef } = useFocusTrap(
-    Boolean(memberPendingRemoval),
-  );
   const removeModalTitleId = useId();
   const playerCount = Math.min(
     Math.max(playerNames.length, MIN_PLAYER_COUNT),
@@ -173,23 +171,16 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     return result;
   }, [gameVersion]);
 
-  const versionId = gameVersion?.id;
   const localizedRivalOptions = useMemo(() => {
-    if (!versionId) return {} as Record<string, Record<string, string>>;
-    const out: Record<string, Record<string, string>> = {};
-    variableRivals.forEach((rival) => {
+    const optionsByKey: Record<string, VariableRival["options"]> = {};
+    for (const rival of variableRivals) {
       const localized = getLocalizedRivalEntry(t, rival);
-      if (
-        localized &&
-        typeof localized === "object" &&
-        (localized as any).options &&
-        (localized as any).key === rival.key
-      ) {
-        out[rival.key] = { ...(localized as any).options };
+      if (typeof localized !== "string") {
+        optionsByKey[rival.key] = localized.options;
       }
-    });
-    return out;
-  }, [variableRivals, versionId, t]);
+    }
+    return optionsByKey;
+  }, [variableRivals, t]);
 
   const selectedRuleset = useMemo(
     () => rulesets.find((entry) => entry.id === selectedRulesetId),
@@ -239,6 +230,11 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     setMemberPendingRemoval(null);
     setMemberActionError(null);
   };
+
+  const { containerRef: removeModalRef } = useFocusTrap(
+    Boolean(memberPendingRemoval),
+    handleCancelRemoveMember,
+  );
 
   const handleOpenRulesetSyncModal = () => {
     if (isGuest) return;
@@ -294,7 +290,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
 
   return (
     <div className="bg-[#f0f0f0] dark:bg-gray-900 min-h-screen text-gray-800 dark:text-gray-100 px-3 py-6 sm:py-10">
-      <div className="max-w-2xl mx-auto space-y-4">
+      <PageLayout width="account" className="space-y-4" showFooter={false}>
         <button
           onClick={onBack}
           className={`inline-flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white ${focusRingClasses}`}
@@ -978,7 +974,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
             </section>
           </main>
         </div>
-      </div>
+      </PageLayout>
       <RulesetSyncModal
         isOpen={showRulesetSyncModal}
         rulesetName={rulesetLabel}

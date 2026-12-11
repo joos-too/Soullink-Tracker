@@ -1,14 +1,15 @@
-import SpriteImage from "@/src/components/other/SpriteImage.tsx";
+import SpriteImage from "@/src/components/images/SpriteImage.tsx";
 import React, { useEffect, useId, useState } from "react";
-import type { PokemonLink } from "@/types.ts";
+import type { PokemonLink } from "@/src/types/domain.ts";
 import { Trans, useTranslation } from "react-i18next";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap.ts";
 import { focusRingClasses } from "@/src/styles/focusRing.ts";
 import { FiInfo } from "react-icons/fi";
-import Tooltip from "@/src/components/other/Tooltip.tsx";
+import Tooltip from "@/src/components/ui/Tooltip.tsx";
 import { resolvePokemonDisplay } from "@/src/services/pokemons/pokemonDisplay.ts";
 import { resolvePokemonLocationDisplay } from "@/src/services/search/locationSearch.ts";
 import { normalizeLanguage } from "@/src/utils/language.ts";
+import { usePokemonImageStyle } from "@/src/contexts/PokemonImageStyleContext.tsx";
 
 interface SelectLossModalProps {
   isOpen: boolean;
@@ -34,8 +35,9 @@ const SelectLossModal: React.FC<SelectLossModalProps> = ({
   const [selected, setSelected] = useState<number | null>(null);
   const { t, i18n } = useTranslation();
   const locale = normalizeLanguage(i18n.language);
-  const { containerRef } = useFocusTrap(isOpen);
+  const { containerRef } = useFocusTrap(isOpen, onClose);
   const titleId = useId();
+  const imageStyle = usePokemonImageStyle();
   const translationPrefix =
     mode === "restore" ? "modals.restoreLink" : "modals.selectLoss";
 
@@ -122,6 +124,7 @@ const SelectLossModal: React.FC<SelectLossModalProps> = ({
                       member,
                       locale,
                       generationSpritePath,
+                      imageStyle,
                     );
 
                     return (
@@ -160,6 +163,7 @@ const SelectLossModal: React.FC<SelectLossModalProps> = ({
                       member,
                       locale,
                       generationSpritePath,
+                      imageStyle,
                     );
                     const isSelected = selected === index;
                     return (
