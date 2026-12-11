@@ -96,7 +96,9 @@ const SpriteImage: React.FC<SpriteImageProps> = (props) => {
           event.preventDefault();
           openConsent();
         }}
-        onKeyDown={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") event.stopPropagation();
+        }}
         onKeyUp={(event) => event.stopPropagation()}
         onContextMenu={(event) => {
           event.stopPropagation();

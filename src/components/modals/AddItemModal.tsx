@@ -53,7 +53,6 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
   onMegaStoneSpriteStyleToggle,
 }) => {
   const { t, i18n } = useTranslation();
-  const { containerRef } = useFocusTrap(isOpen);
   const [activeTab, setActiveTab] = useState<Tab>("stones");
   const [selectedItemId, setSelectedItemId] = useState("");
   const [location, setLocation] = useState("");
@@ -82,8 +81,6 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
       return MEGA_STONES.filter((m) => m.version === "XY");
     return MEGA_STONES; // ORAS gets all (XY + ORAS)
   }, [showMegaTab, allPokemonAndItems, gameVersionId]);
-
-  if (!isOpen) return null;
 
   const currentSelection =
     activeTab === "stones"
@@ -138,6 +135,9 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
     setActiveTab("stones");
     onClose();
   };
+
+  const { containerRef } = useFocusTrap(isOpen, handleClose);
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">

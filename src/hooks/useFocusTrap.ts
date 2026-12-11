@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useEscapeDismiss } from "@/src/hooks/useEscapeDismiss";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -63,8 +64,13 @@ function unlockScroll() {
   }
 }
 
-export function useFocusTrap(active: boolean) {
+export function useFocusTrap(
+  active: boolean,
+  onEscape: (() => void) | null,
+  escapePriority?: number,
+) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  useEscapeDismiss(active, onEscape, escapePriority);
 
   useEffect(() => {
     if (!active) return;

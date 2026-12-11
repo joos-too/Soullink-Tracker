@@ -96,6 +96,8 @@ Tracker selection is driven by the URL, not shared active-tracker state. `src/ap
 
 Tracker state subscriptions restart with backoff when they do not reach `SUBSCRIBED`; the disconnected banner also offers a manual restart. Reconciliation reads and state saves have a 15-second request deadline so a stalled request can surface an error without leaving the editor in `resyncing`. Keep local dirty state and optimistic revision checks intact when changing this recovery flow.
 
+Dialogs register their cancel action through `useFocusTrap`. Escape goes to the topmost active dialog, including dialogs that must stay open because they require a choice or have cancellation disabled. Use a higher Escape priority for dialogs above the standard overlay. Suggestion inputs consume Escape while their suggestions are open, so the surrounding dialog keeps its draft.
+
 Production chunk groups use Vite's `build.rolldownOptions.output.codeSplitting` with strict execution order. React, Supabase, i18n, and the three large generated datasets have separate cacheable chunks. Keep wiki preferences in `src/utils/wikiPreferences.ts`; importing Pokémon URL lookup helpers into the app session would eagerly load the Pokémon dataset. Registration is eagerly loaded with login. All UI inside the tracker, including Settings, search, and ruleset saving, is eagerly imported by TrackerPage to avoid interaction-time loading screens. Keep the tracker route itself lazy. Tracker creation is eagerly imported by the home route as well. `scripts/check-bundle.mjs` checks the build manifest for missing imports, static chunk cycles, the 500 kB chunk budget, and dataset/lazy-UI boundaries.
 
 ## Localization Rules

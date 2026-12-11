@@ -41,7 +41,6 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
   rulesets,
   defaultRulesetId,
 }) => {
-  const { containerRef } = useFocusTrap(isOpen);
   const [title, setTitle] = useState("");
   const [playerCount, setPlayerCount] = useState(2);
   const [playerNames, setPlayerNames] = useState<string[]>(["", ""]);
@@ -154,8 +153,6 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
     }
   }, [isOpen, resetForm]);
 
-  if (!isOpen) return null;
-
   const handleAddMemberRow = () =>
     setMemberInputs((prev) => [...prev, { email: "", role: "editor" }]);
 
@@ -202,6 +199,9 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
     resetForm();
     onClose();
   };
+
+  const { containerRef } = useFocusTrap(isOpen, handleClose);
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
