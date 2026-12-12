@@ -38,6 +38,8 @@ npm run supabase:types
 
 After upgrading the Supabase CLI, run `npm run supabase:stop` followed by `npm run supabase:start` to recreate the service containers while keeping local data volumes. Running `supabase:start` against an already running project can leave older containers in place. A mismatched Realtime image can let saves succeed while lists stay stale until reload. If Realtime reports PostgreSQL error `42P10` while subscribing, compare the running container image with the local Realtime version reported by `npx supabase services`.
 
+Local Auth reads [config.toml](config.toml) and the [email templates](../public/auth-email-templates/) directly. After editing a template, run `npm run supabase:stop` and `npm run supabase:start`. Confirmation and recovery use German for Auth language metadata `de` and English otherwise.
+
 ### Connect the frontend to local Supabase
 
 After `npm run supabase:start`, retrieve the local frontend values with:
@@ -123,105 +125,10 @@ Never put database URLs, service-role keys, or exports and reports containing us
 
 ### Automated hosted deployments
 
-Hosted releases use two independent branch workflows:
+Use the [staging runbook](Supabase_Staging.md) or the [production runbook](Supabase_Production.md) for host setup, environment variables, deployment and verification. For host proxy configuration, see [Nginx for Supabase and staging Mailpit](Nginx_Setup.md).
 
-| Branch    | Workflow                | Image tag | Target environment |
-| --------- | ----------------------- | --------- | ------------------ |
-| `staging` | `deploy-staging.yml`    | `staging` | staging            |
-| `master`  | `deploy-production.yml` | `latest`  | production         |
-
-Both workflows run on a push to their branch and through `workflow_dispatch`.
-A manual staging deployment may use any selected branch; a manual production
-deployment must use `master`. Each release builds the frontend before changing
-the hosted environment. Both environments apply only pending migrations by
-default; manual staging deployments can optionally reset and seed the database.
-Database and frontend deployment run in one environment-bound release job.
-The production release job uses the
-protected `production` GitHub environment as its approval gate and records the
-complete release in GitHub's deployment history.
-
-Configure both GitHub environments, `staging` and `production`, with:
-
-- Secret `SSH_HOST`
-- Secret `SSH_USERNAME`
-- Secret `SSH_PRIVATE_KEY`
-- Secret `SSH_KNOWN_HOSTS`, containing a host-key entry verified out of band
-- Secret `SUPABASE_MIGRATION_DB_URL`, using an RFC 3986-encoded password. For
-  Supavisor session mode use
-  `postgresql://postgres:<ENCODED_PASSWORD>@127.0.0.1:55432/postgres?sslmode=disable&options=reference%3D<TENANT>`.
-  Keep the database username as `postgres` and set `TENANT` to the exact
-  `POOLER_TENANT_ID` from the target stack.
-  Disabling database TLS is allowed here only because the workflow carries the
-  connection through its encrypted SSH tunnel.
-- Variable `SUPABASE_DB_REMOTE_PORT`, containing that stack's server-local
-  Supavisor session port
-- Variable `DEPLOY_PATH`, containing the environment's separate frontend
-  deployment directory
-- Variable `APP_PORT`, containing the server-local frontend port published by
-  Docker Compose
-- Variable `APP_URL`, containing the public frontend URL shown in GitHub's
-  deployment history
-- In both environments, variables `VITE_SUPABASE_URL` and
-  `VITE_SUPABASE_ANON_KEY`, containing the public frontend build configuration
-
-The runner opens an SSH tunnel to the configured remote port. PostgreSQL must
-remain bound to the server's loopback interface; port `55432` exists only on
-the ephemeral GitHub runner. Keeping SSH and database credentials on the
-GitHub Environments prevents the release job from accessing them before its
-protection rules have passed. Remove repository-level copies after both
-environments have been configured.
-
-Both deployment workflows read their frontend variables through an
-environment-bound configuration job before invoking the reusable build
-workflow. Repository-level copies are not required.
-
-The environment-bound release job uses the local
-`deploy-docker-compose` action rather than an external reusable deployment
-workflow. This keeps migration, registry access, Compose deployment, approval,
-environment URL, and deployment status inside one GitHub Environment
-deployment. The action verifies the SSH host key and passes the Compose project,
-image tag, and environment-specific `APP_PORT` directly to Docker Compose. The
-frontend deployment directories do not need `.env` files.
-
-Before the first deployment, mark each database through an administrative
-connection:
-
-```sql
-alter database postgres set app.environment = 'staging';
-alter database postgres set app.environment = 'production';
-```
-
-Run only the matching statement against each database, then reconnect. The
-pipelines refuse to change a database whose marker does not match their target.
-Migration deployments in both environments also reject migration-history
-divergence and verify exact history after `supabase db push`. Production
-deployments never apply seeds.
+Promote releases through a `staging` to `master` pull request. Once a migration reaches either hosted database, preserve its SQL file and add a new forward migration for further changes.
 
 ### Staging deployment reset
 
-The `Deploy staging` workflow runs automatically for pushes to `staging` and can
-be started manually from any branch. Push deployments preserve existing data
-and apply pending migrations before deploying the frontend. For a manual run,
-select the branch to deploy and use the `reset_database` dropdown:
-
-- `"false"` (default): preserve existing data and apply pending migrations.
-- `"true"`: destroy all staging data, reapply every migration, and load
-  `supabase/seed.sql` before deploying the frontend.
-
-Only an explicit manual selection of `"true"` runs the reset. Both database
-paths verify the staging environment marker, and a database failure prevents
-frontend deployment. The migration path verifies migration history before and
-after applying pending migrations and does not load the seed.
-
-Before changing any data, the workflow verifies the persistent
-`app.environment=staging` marker. When resetting, it clears the managed Auth
-users because a remote Supabase CLI reset preserves the `auth` schema, then runs
-`supabase db reset --db-url`. Afterward it verifies migration history, fixture
-counts, and the exact seeded Auth email list before deploying the frontend. The
-workflow uses the protected `staging` environment and cannot target production
-without replacing its hard-coded marker check and bypassing that environment.
-
-Promote releases through a `staging` to `master` pull request. Once a migration
-has been applied to either hosted database, do not edit, rename, reorder, or
-delete its SQL file; add a new forward migration instead. A production
-environment approval confirms that a recent restorable backup exists.
+See the [staging release procedure](Supabase_Staging.md#deploy-the-release) for the destructive opt-in reset, seed checks and Mailpit cleanup.
