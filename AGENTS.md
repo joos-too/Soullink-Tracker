@@ -65,6 +65,7 @@ Update the Handbook for any major changes.
 
 ## Environment Notes
 
+- Production deploys from published stable releases. See [release validation and operations](docs/production-operations.md).
 - Local development is expected to use the local Supabase stack.
 - Copy `.env.example` to `.env` for local work.
 - Production builds require `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
