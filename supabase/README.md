@@ -123,16 +123,11 @@ Never put database URLs, service-role keys, or exports and reports containing us
 
 ### Automated hosted deployments
 
-Hosted releases use two independent branch workflows:
-
-| Branch    | Workflow                | Image tag | Target environment |
-| --------- | ----------------------- | --------- | ------------------ |
-| `staging` | `deploy-staging.yml`    | `staging` | staging            |
-| `master`  | `deploy-production.yml` | `latest`  | production         |
-
-Both workflows run on a push to their branch and through `workflow_dispatch`.
-A manual staging deployment may use any selected branch; a manual production
-deployment must use `master`. Each release builds the frontend before changing
+Staging deploys on staging pushes or manual dispatch and uses the staging image tag.
+Production deploys on publication of a stable release whose tag resolves to a
+commit reachable from master. Production pulls the build by registry digest.
+See the [release and cutover notes](../docs/production-operations.md).
+Each workflow builds the frontend before changing
 the hosted environment. Both environments apply only pending migrations by
 default; manual staging deployments can optionally reset and seed the database.
 Database and frontend deployment run in one environment-bound release job.
