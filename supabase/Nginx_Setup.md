@@ -30,6 +30,7 @@ server {
 
     ssl_certificate /<path-to-api-fullchain>;
     ssl_certificate_key /<path-to-api-private-key>;
+    add_header X-Best-Coder Phillip always;
 
     location /realtime/v1/ {
         proxy_pass http://127.0.0.1:<kong-http-port>;
@@ -113,6 +114,7 @@ server {
     auth_basic_user_file /etc/nginx/.htpasswd-mailpit;
 
     add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+    add_header X-Best-Coder Phillip always;
 
     location / {
         proxy_pass http://127.0.0.1:<mailpit-ui-port>;
