@@ -25,7 +25,7 @@ inputs:
     description: Docker Compose project name
     required: true
   image-tag:
-    description: Container image tag
+    description: Container image tag or full commit tag with a SHA-256 digest
     required: true
   app-port:
     description: Host port published for the application
@@ -79,7 +79,7 @@ runs:
           echo "Compose project name is invalid." >&2
           exit 1
         fi
-        if [[ ! "$IMAGE_TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        if [[ ! "$IMAGE_TAG" =~ ^[A-Za-z0-9._-]+$ && ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}@sha256:[0-9a-f]{64}$ ]]; then
           echo "Image tag is invalid." >&2
           exit 1
         fi
@@ -154,11 +154,19 @@ runs:
             "docker login $quoted_registry_host --username $quoted_registry_username --password-stdin"
         registry_login_complete="true"
 
+        compose="docker compose --project-name $quoted_compose_project"
+        verify_image=":"
+        if [[ "$IMAGE_TAG" == *@* ]]; then
+          # Shell variables take precedence over .env, and Compose discovers override files.
+          compose="IMAGE_TAG=$IMAGE_TAG docker compose -f docker-compose.yml --project-name $quoted_compose_project"
+          verify_image="test \"\$($compose config --images)\" = 'ghcr.io/joos-too/soullink-tracker:$IMAGE_TAG'"
+        fi
         "${ssh_command[@]}" "$target" \
           "cd $quoted_remote_path &&
-           docker compose --project-name $quoted_compose_project config --quiet &&
-           docker compose --project-name $quoted_compose_project pull &&
-           docker compose --project-name $quoted_compose_project up -d"
+           $compose config --quiet &&
+           $verify_image &&
+           $compose pull &&
+           $compose up -d"
 
         "${ssh_command[@]}" "$target" \
           "docker logout $quoted_registry_host"
