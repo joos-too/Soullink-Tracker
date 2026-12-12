@@ -233,12 +233,14 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed && Array.isArray(parsed.types)) {
+          const playerIndex =
+            typeof parsed.playerIndex === "number" ? parsed.playerIndex : null;
           return {
             types: parsed.types,
-            playerIndex:
-              typeof parsed.playerIndex === "number"
-                ? parsed.playerIndex
-                : null,
+            playerIndex,
+            ...(playerIndex !== null && parsed.auto === true
+              ? { auto: true }
+              : {}),
           };
         }
       }

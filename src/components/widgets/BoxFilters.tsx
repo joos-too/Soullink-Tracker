@@ -5,9 +5,7 @@ import {
   FiChevronUp,
   FiEyeOff,
   FiFilter,
-  FiInfo,
   FiX,
-  FiZap,
 } from "react-icons/fi";
 import TypeBadge from "@/src/components/badges/TypeBadge.tsx";
 import ToggleSwitch from "@/src/components/toggles/ToggleSwitch.tsx";
@@ -18,6 +16,7 @@ import { ALL_TYPE_SLUGS } from "@/src/data/pokemon";
 export interface TypeFilterEntry {
   types: string[];
   playerIndex: number | null; // null = any player
+  auto?: true; // Absent for manual and legacy selections.
 }
 
 interface BoxFiltersProps {
@@ -52,30 +51,40 @@ const BoxFilters: React.FC<BoxFiltersProps> = ({
 
   const activeCount = typeFilter.types.length;
   const hasActiveFilters = activeCount > 0;
+  const autoAvailable = typeFilter.playerIndex !== null;
+  const autoActive = autoAvailable && typeFilter.auto === true;
+  const canClearFilters = hasActiveFilters || autoActive;
 
   const toggleType = (slug: string) => {
     const next = typeFilter.types.includes(slug)
       ? typeFilter.types.filter((s) => s !== slug)
       : [...typeFilter.types, slug];
-    onTypeFilterChange({ ...typeFilter, types: next });
+    onTypeFilterChange({ types: next, playerIndex: typeFilter.playerIndex });
   };
 
   const setPlayerIndex = (playerIndex: number | null) => {
-    onTypeFilterChange({ ...typeFilter, playerIndex });
+    if (playerIndex === typeFilter.playerIndex) return;
+    onTypeFilterChange({
+      types: autoActive ? [] : typeFilter.types,
+      playerIndex,
+    });
   };
 
   const clearAll = () => {
     onTypeFilterChange({ types: [], playerIndex: null });
   };
 
-  const applyAutoFilter = () => {
-    if (typeFilter.playerIndex === null) return;
-    const slugs = playerTypeSlugs.get(typeFilter.playerIndex) ?? new Set();
-    const missingTypes = ALL_TYPE_SLUGS.filter((s) => !slugs.has(s));
-    onTypeFilterChange({ ...typeFilter, types: missingTypes });
+  const setAutoFilter = (enabled: boolean) => {
+    const { playerIndex } = typeFilter;
+    if (playerIndex === null) return;
+    if (!enabled) {
+      onTypeFilterChange({ types: [], playerIndex });
+      return;
+    }
+    const slugs = playerTypeSlugs.get(playerIndex) ?? new Set();
+    const missingTypes = ALL_TYPE_SLUGS.filter((slug) => !slugs.has(slug));
+    onTypeFilterChange({ types: missingTypes, playerIndex, auto: true });
   };
-
-  const autoEnabled = typeFilter.playerIndex !== null;
 
   return (
     <div className="border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
@@ -127,6 +136,7 @@ const BoxFilters: React.FC<BoxFiltersProps> = ({
                   <button
                     type="button"
                     onClick={() => setPlayerIndex(null)}
+                    aria-pressed={typeFilter.playerIndex === null}
                     className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all ${focusRingClasses} ${
                       typeFilter.playerIndex === null
                         ? "bg-gray-800 text-white border-gray-800 dark:bg-gray-100 dark:text-gray-900 dark:border-gray-100 shadow-sm"
@@ -140,6 +150,7 @@ const BoxFilters: React.FC<BoxFiltersProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => setPlayerIndex(idx)}
+                      aria-pressed={typeFilter.playerIndex === idx}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all ${focusRingClasses} ${
                         typeFilter.playerIndex === idx
                           ? "text-white border-transparent shadow-sm"
@@ -223,6 +234,7 @@ const BoxFilters: React.FC<BoxFiltersProps> = ({
                       key={slug}
                       type="button"
                       onClick={() => toggleType(slug)}
+                      aria-pressed={isSelected}
                       className={`transition-all rounded-sm ${focusRingClasses} ${
                         isSelected
                           ? "opacity-100"
@@ -239,42 +251,48 @@ const BoxFilters: React.FC<BoxFiltersProps> = ({
                 <button
                   type="button"
                   onClick={clearAll}
-                  disabled={!hasActiveFilters}
+                  disabled={!canClearFilters}
                   className={`inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border shadow-sm transition-all ${focusRingClasses} ${
-                    hasActiveFilters
+                    canClearFilters
                       ? "text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 opacity-100"
                       : "opacity-0 pointer-events-none border-transparent"
                   }`}
-                  aria-hidden={!hasActiveFilters}
-                  tabIndex={hasActiveFilters ? 0 : -1}
+                  aria-hidden={!canClearFilters}
+                  tabIndex={canClearFilters ? 0 : -1}
                 >
                   <FiX size={12} />
                   {t("team.clearFilters")}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={applyAutoFilter}
-                  disabled={!autoEnabled}
-                  className={`inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border shadow-sm transition-all ${focusRingClasses} ${
-                    autoEnabled
-                      ? "text-yellow-700 dark:text-yellow-300 border-yellow-400 dark:border-yellow-600 bg-yellow-50 dark:bg-yellow-900/30 hover:bg-yellow-100 dark:hover:bg-yellow-800/40"
-                      : "opacity-50 cursor-not-allowed text-gray-400 dark:text-gray-500 border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700"
-                  }`}
-                >
-                  <FiZap size={12} />
-                  {t("team.autoTypeFilter")}
+                <div className="flex shrink-0 items-center gap-1">
+                  <label
+                    htmlFor="box-auto-type-filter"
+                    className={`text-xs font-semibold ${
+                      autoAvailable
+                        ? "cursor-pointer text-gray-700 dark:text-gray-200"
+                        : "text-gray-400 dark:text-gray-500"
+                    }`}
+                  >
+                    {t("team.autoTypeFilter")}
+                  </label>
                   <Tooltip
                     side="top"
                     content={
-                      autoEnabled
+                      autoAvailable
                         ? t("team.autoTypeFilterTooltip")
                         : t("team.autoTypeFilterDisabledTooltip")
                     }
                   >
-                    <FiInfo size={12} className="cursor-help" />
+                    <ToggleSwitch
+                      id="box-auto-type-filter"
+                      checked={autoActive}
+                      onChange={setAutoFilter}
+                      ariaLabel={t("team.autoTypeFilter")}
+                      disabled={!autoAvailable}
+                      size="sm"
+                    />
                   </Tooltip>
-                </button>
+                </div>
               </div>
             </div>
           </fieldset>
