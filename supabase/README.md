@@ -123,6 +123,8 @@ Never put database URLs, service-role keys, or exports and reports containing us
 
 ### Automated hosted deployments
 
+For first-time setup, follow the [staging runbook](Supabase_Staging.md) or the [production runbook](Supabase_Production.md).
+
 Hosted releases use two independent branch workflows:
 
 | Branch    | Workflow                | Image tag | Target environment |
@@ -181,18 +183,9 @@ workflow. This keeps migration, registry access, Compose deployment, approval,
 environment URL, and deployment status inside one GitHub Environment
 deployment. The action verifies the SSH host key and passes the Compose project,
 image tag, and environment-specific `APP_PORT` directly to Docker Compose. The
-frontend deployment directories do not need `.env` files.
+action writes the frontend deployment directory’s `.env` file.
 
-Before the first deployment, mark each database through an administrative
-connection:
-
-```sql
-alter database postgres set app.environment = 'staging';
-alter database postgres set app.environment = 'production';
-```
-
-Run only the matching statement against each database, then reconnect. The
-pipelines refuse to change a database whose marker does not match their target.
+Set and verify the environment marker using the matching runbook above.
 Migration deployments in both environments also reject migration-history
 divergence and verify exact history after `supabase db push`. Production
 deployments never apply seeds.
