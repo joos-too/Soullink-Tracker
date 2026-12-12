@@ -69,7 +69,7 @@
    postgresql://postgres:<encoded-password>@127.0.0.1:55432/postgres?sslmode=disable&options=reference%3D<tenant>
    ```
 
-6. **Deploy the release.** The [staging workflow](../.github/workflows/deploy-staging.yml) runs on pushes to `staging` or manually from a selected branch. Pushes and the manual default (`reset_database=false`) preserve data and apply pending migrations.
+6. <a id="deploy-the-release"></a>**Deploy the release.** The [staging workflow](../.github/workflows/deploy-staging.yml) runs on pushes to `staging` or manually from a selected branch. Pushes and the manual default (`reset_database=false`) preserve data and apply pending migrations.
 
    **Destructive rehearsal only.** A manual run with `reset_database=true` chooses the [reset action](../.github/actions/reset-staging-database/action.yml) instead. It checks the staging marker, clears managed Auth users, resets the database, reapplies migrations, loads the seed and checks history, fixture counts and seeded email addresses. Mailpit persists separately in `volumes/mailpit`. If a clean inbox is required, clear it separately in the staging inbox after confirming the target.
 
