@@ -1,3 +1,4 @@
+import { useEscapeDismiss } from "@/src/hooks/useEscapeDismiss";
 import PageLayout from "@/src/components/layout/PageLayout";
 import React, { useEffect, useState, type ComponentProps } from "react";
 import {
@@ -84,6 +85,7 @@ const TrackerEditor: React.FC<TrackerEditorProps> = ({
 }) => {
   const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEscapeDismiss(mobileMenuOpen, () => setMobileMenuOpen(false), -1);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [isDark, setIsDark] = useState(getDarkMode());
 

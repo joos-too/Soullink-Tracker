@@ -17,7 +17,6 @@ export const privacyPolicyDe = {
     "Die tatsächlichen Aufbewahrungs- und Löschfristen für Webserver-, Docker-, Supabase-/Logflare-, Authentifizierungs- und SMTP-Protokolle prüfen und festlegen. Aus der Standardkonfiguration ergibt sich keine hier verifizierte einheitliche Frist.",
     "Prüfen, ob neben dem laufenden Datenbestand manuelle Sicherungen, Migrationskopien, Server-Snapshots oder Backups des Hosters bestehen. Der Entwurf geht bisher von keinem zusätzlich eingerichteten regelmäßigen Backup-Verfahren aus.",
     "Die konkreten Leistungs- und Verarbeitungsbedingungen des genutzten Hetzner-SMTP-Dienstes einschließlich Verarbeitungsstandorten und Löschfristen prüfen.",
-    "Die Einbindung der Gmail-Kontaktadresse und mögliche Drittlandverarbeitungen bei Gmail prüfen.",
   ],
   sections: [
     {
@@ -25,13 +24,13 @@ export const privacyPolicyDe = {
       title: "1. Verantwortlicher und Kontakt",
       paragraphs: [
         "Verantwortlich für die Verarbeitung personenbezogener Daten beim Betrieb des Soullink Trackers ist:",
-        "Jan Erik Lieder\nc/o flexdienst – #22275\nKurt-Schumacher-Straße 74\n67663 Kaiserslautern\nDeutschland\nTelefon: +49 160 96770129\nE-Mail: jlzmk56@gmail.com",
+        "Jan Erik Lieder\nc/o flexdienst – #22275\nKurt-Schumacher-Straße 74\n67663 Kaiserslautern\nDeutschland\nTelefon: +49 160 96770129\nE-Mail: privacy@soullink-tracker.de",
         "Für Fragen zum Datenschutz und zur Ausübung Ihrer Rechte können Sie sich über diese Kontaktdaten an uns wenden.",
       ],
       links: [
         {
           label: "E-Mail an den Verantwortlichen",
-          href: "mailto:jlzmk56@gmail.com",
+          href: "mailto:privacy@soullink-tracker.de",
         },
       ],
     },
@@ -148,7 +147,7 @@ export const privacyPolicyDe = {
       paragraphs: [
         "Bestätigungs- und Wiederherstellungs-E-Mails werden über den SMTP-Dienst der Hetzner Online GmbH versendet. Dabei verarbeitet Hetzner insbesondere die Empfängeradresse, den Nachrichteninhalt, erforderliche Bestätigungs- oder Wiederherstellungslinks sowie technische Zustellinformationen. Zur Zustellung werden Nachrichten an die Mailserver Ihres E-Mail-Anbieters weitergegeben. Die Angaben zu Hetzner und zum abgeschlossenen Auftragsverarbeitungsvertrag finden Sie in Abschnitt 3.",
         "Die Verarbeitung der System-E-Mails erfolgt zur Bereitstellung und Absicherung des gewünschten Kontos nach Art. 6 Abs. 1 lit. b DSGVO beziehungsweise Art. 6 Abs. 1 lit. f DSGVO. Nachrichtenwarteschlangen und Zustellprotokolle können bis zur Zustellung, zum endgültigen Fehlschlagen des Versands oder entsprechend den eingerichteten Protokollregeln bestehen bleiben. Die konkreten Fristen des SMTP-Betriebs sind noch zu prüfen; eine bestimmte Aufbewahrungsdauer wird im Entwurf nicht behauptet.",
-        "Wenn Sie uns per E-Mail oder Telefon kontaktieren, verarbeiten wir die mitgeteilten Kontaktdaten und den Inhalt Ihrer Anfrage zur Bearbeitung. Rechtsgrundlage ist bei kontobezogenen Anliegen Art. 6 Abs. 1 lit. b DSGVO, bei sonstigen Anfragen unser berechtigtes Interesse an deren Bearbeitung nach Art. 6 Abs. 1 lit. f DSGVO und bei der Erfüllung gesetzlicher Pflichten Art. 6 Abs. 1 lit. c DSGVO. Die im Verantwortlichenabschnitt genannte Gmail-Adresse ist vom SMTP-Versand der App über Hetzner zu unterscheiden; bei Kontakt an diese Adresse erfolgt die Verarbeitung auch über den zugehörigen E-Mail-Anbieter. Dessen Einbindung und mögliche Drittlandverarbeitung sind vor Abschluss dieses Entwurfs gesondert zu prüfen.",
+        "Wenn Sie uns per E-Mail oder Telefon kontaktieren, verarbeiten wir die mitgeteilten Kontaktdaten und den Inhalt Ihrer Anfrage zur Bearbeitung. Rechtsgrundlage ist bei kontobezogenen Anliegen Art. 6 Abs. 1 lit. b DSGVO, bei sonstigen Anfragen unser berechtigtes Interesse an deren Bearbeitung nach Art. 6 Abs. 1 lit. f DSGVO und bei der Erfüllung gesetzlicher Pflichten Art. 6 Abs. 1 lit. c DSGVO.",
         "Kontaktanfragen werden gespeichert, solange sie zur Bearbeitung erforderlich sind. Danach werden sie gelöscht, soweit keine gesetzlichen Aufbewahrungspflichten oder erforderlichen Gründe zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen entgegenstehen.",
       ],
     },

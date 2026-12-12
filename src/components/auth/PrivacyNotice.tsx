@@ -8,9 +8,9 @@ import { FiInfo } from "react-icons/fi";
 export default function PrivacyNotice() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { containerRef } = useFocusTrap(open);
   const titleId = useId();
   const close = () => setOpen(false);
+  const { containerRef } = useFocusTrap(open, close, 2);
   return (
     <>
       <button
@@ -25,12 +25,7 @@ export default function PrivacyNotice() {
         <FiInfo size={16} aria-hidden="true" />
       </button>
       {open && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") close();
-          }}
-        >
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
           <div
             ref={containerRef}
             role="dialog"

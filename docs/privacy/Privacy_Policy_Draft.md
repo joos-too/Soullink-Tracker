@@ -39,10 +39,7 @@ auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.
    einem einzigen Logflare-Speicher gleichzusetzen.
 3. Bestehende Backups, Snapshots und frühere Migrationskopien inventarisieren und
    gegebenenfalls deren Löschfristen ergänzen.
-4. Die öffentliche Kontaktadresse ist weiterhin eine Gmail-Adresse; deren
-   Verarbeitung ist vom Systemmail-Versand über Hetzner
-   getrennt zu bewerten und bei Beibehaltung zu konkretisieren.
-5. Die Erforderlichkeit der jeweiligen dauerhaften lokalen Einstellungen prüfen.
+4. Die Erforderlichkeit der jeweiligen dauerhaften lokalen Einstellungen prüfen.
    Für die zeitliche Nachvollziehbarkeit der Bildentscheidung die tatsächlichen
    Deployment- und Rollback-Zeitpunkte mit dem ausgelieferten Commit dokumentieren
    und ältere Texte und Dialogabläufe erhalten (siehe unten).

@@ -38,7 +38,7 @@ const AddFossilModal: React.FC<AddFossilModalProps> = ({
   gameVersionId,
 }) => {
   const { t, i18n } = useTranslation();
-  const { containerRef } = useFocusTrap(isOpen);
+  const { containerRef } = useFocusTrap(isOpen, onClose);
   const locale = normalizeLanguage(i18n.language);
   const [selectedFossilId, setSelectedFossilId] = useState("");
   const [location, setLocation] = useState("");

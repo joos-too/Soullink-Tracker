@@ -4,8 +4,10 @@ import { useImageConsent } from "@/src/contexts/ImageConsentContext";
 import { useTranslation } from "react-i18next";
 import { FiImage } from "react-icons/fi";
 
-interface SpriteImageProps
-  extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> {
+interface SpriteImageProps extends Omit<
+  React.ImgHTMLAttributes<HTMLImageElement>,
+  "src"
+> {
   src?: string | null;
   fallback?: React.ReactNode;
 }
@@ -94,7 +96,9 @@ const SpriteImage: React.FC<SpriteImageProps> = (props) => {
           event.preventDefault();
           openConsent();
         }}
-        onKeyDown={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") event.stopPropagation();
+        }}
         onKeyUp={(event) => event.stopPropagation()}
         onContextMenu={(event) => {
           event.stopPropagation();

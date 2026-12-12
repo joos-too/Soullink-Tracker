@@ -3,6 +3,7 @@ import {
   onCurrentAuthStateChange,
   completeCurrentUserPersonalization,
   getAuthErrorCode,
+  requestEmailChange,
   signIn,
   signOutCurrentUser,
   signUp,
@@ -131,8 +132,7 @@ describe("auth language metadata", () => {
     [undefined, null],
   ] as const)("maps metadata language %s to %s", (metadata, expected) => {
     let authStateCallback:
-      | ((event: string, session: unknown) => void)
-      | undefined;
+      ((event: string, session: unknown) => void) | undefined;
     authMocks.onAuthStateChange.mockImplementation((callback) => {
       authStateCallback = callback;
       return { data: { subscription: { unsubscribe: vi.fn() } } };
@@ -158,8 +158,7 @@ describe("auth language metadata", () => {
 
   it("requires personalization only when registration explicitly marked it incomplete", () => {
     let authStateCallback:
-      | ((event: string, session: unknown) => void)
-      | undefined;
+      ((event: string, session: unknown) => void) | undefined;
     authMocks.onAuthStateChange.mockImplementation((callback) => {
       authStateCallback = callback;
       return { data: { subscription: { unsubscribe: vi.fn() } } };
@@ -188,6 +187,17 @@ describe("auth language metadata", () => {
     expect(authMocks.updateUser).toHaveBeenCalledWith({
       data: { personalization_completed: true },
     });
+  });
+
+  it("requests email confirmation with a redirect back to Account Settings", async () => {
+    authMocks.updateUser.mockResolvedValue({ error: null });
+
+    await requestEmailChange(" New@Example.com ");
+
+    expect(authMocks.updateUser).toHaveBeenCalledWith(
+      { email: "new@example.com" },
+      { emailRedirectTo: `${window.location.origin}/account` },
+    );
   });
 
   it("updates mismatched language metadata and skips matching values", async () => {
