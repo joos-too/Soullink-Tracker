@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type {
   GameVersion,
   LevelCap,
@@ -44,6 +45,10 @@ const readStoredCapsView = (key: string | null): boolean => {
   }
 };
 
+const capsFlipDuration = 550;
+const capListClasses =
+  "p-2 space-y-1 max-h-[50vh] overflow-y-auto overscroll-contain custom-scrollbar md:h-full md:max-h-none md:pr-1";
+
 const Levelcaps: React.FC<LevelcapsProps> = ({
   levelCaps,
   rivalCaps,
@@ -64,7 +69,16 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
   const [showRivalCaps, setShowRivalCaps] = useState<boolean>(() =>
     readStoredCapsView(trackerViewStorageKey),
   );
-  const [isMobile, setIsMobile] = useState(false);
+  const [requestedRivalCaps, setRequestedRivalCaps] = useState(showRivalCaps);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const flipBodyRef = useRef<HTMLDivElement>(null);
+  const gymListRef = useRef<HTMLDivElement>(null);
+  const rivalListRef = useRef<HTMLDivElement>(null);
+  const animationRef = useRef({
+    frame: 0,
+    progress: Number(showRivalCaps),
+    target: showRivalCaps,
+  });
   const effectiveCensorMode: RivalCensorMode = rivalCensorMode;
   const isCensored = effectiveCensorMode !== "off";
   const showLevelsWhileCensored = effectiveCensorMode === "showLevels";
@@ -74,43 +88,102 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
   const versionId = gameVersion?.id;
 
   useEffect(() => {
-    setShowRivalCaps(readStoredCapsView(trackerViewStorageKey));
+    const storedView = readStoredCapsView(trackerViewStorageKey);
+    const animation = animationRef.current;
+    const viewport = viewportRef.current;
+    const flipBody = flipBodyRef.current;
+    animation.progress = Number(storedView);
+    animation.target = storedView;
+    setShowRivalCaps(storedView);
+    setRequestedRivalCaps(storedView);
+
+    return () => {
+      cancelAnimationFrame(animation.frame);
+      viewport?.style.removeProperty("height");
+      flipBody?.style.removeProperty("transform");
+    };
   }, [trackerViewStorageKey]);
 
-  useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
+  const toggleCapsView = () => {
+    const animation = animationRef.current;
+    const next = !animation.target;
+    animation.target = next;
+    setRequestedRivalCaps(next);
+    if (trackerViewStorageKey) {
+      try {
+        window.localStorage.setItem(
+          trackerViewStorageKey,
+          next ? "rivals" : "levels",
+        );
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    const viewport = viewportRef.current;
+    const flipBody = flipBodyRef.current;
+    const gymList = gymListRef.current;
+    const rivalList = rivalListRef.current;
+    if (!viewport || !flipBody || !gymList || !rivalList) {
+      animation.progress = Number(next);
+      setShowRivalCaps(next);
       return;
     }
-    const mediaQuery = window.matchMedia("(max-width: 767px)");
-    const handleChange = (event: MediaQueryListEvent) =>
-      setIsMobile(event.matches);
-    setIsMobile(mediaQuery.matches);
-    if (typeof mediaQuery.addEventListener === "function") {
-      mediaQuery.addEventListener("change", handleChange);
-      return () => mediaQuery.removeEventListener("change", handleChange);
-    }
-    mediaQuery.addListener(handleChange);
-    return () => mediaQuery.removeListener(handleChange);
-  }, []);
 
-  const toggleCapsView = () => {
-    setShowRivalCaps((prev) => {
-      const next = !prev;
-      if (trackerViewStorageKey && typeof window !== "undefined") {
-        try {
-          window.localStorage.setItem(
-            trackerViewStorageKey,
-            next ? "rivals" : "levels",
-          );
-        } catch {
-          // ignore storage errors
+    cancelAnimationFrame(animation.frame);
+    const from = animation.progress;
+    const to = Number(next);
+    const duration = Math.abs(to - from) * capsFlipDuration;
+    const reducedMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    );
+    const compactLayout = window.matchMedia?.("(width < 48rem)");
+    const compactHeights = compactLayout?.matches
+      ? { gym: gymList.offsetHeight, rival: rivalList.offsetHeight }
+      : null;
+    const startedAt = performance.now();
+    let visibleRivalCaps = showRivalCaps;
+
+    const advanceFlip = (now: number) => {
+      const elapsed = Math.max(0, now - startedAt);
+      const finished = reducedMotion?.matches || elapsed >= duration;
+      const progress = finished
+        ? to
+        : from + ((to - from) * elapsed) / duration;
+      const eased = (1 - Math.cos(progress * Math.PI)) / 2;
+      const showRivals = progress >= 0.5;
+      animation.progress = progress;
+
+      if (showRivals !== visibleRivalCaps) {
+        if (compactLayout?.matches) {
+          const outgoing = visibleRivalCaps ? rivalList : gymList;
+          const incoming = showRivals ? rivalList : gymList;
+          incoming.scrollTop = outgoing.scrollTop;
         }
+        visibleRivalCaps = showRivals;
+        // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- Swap the visible list before applying its rotation in this animation frame.
+        flushSync(() => setShowRivalCaps(showRivals));
       }
-      return next;
-    });
+
+      if (finished) {
+        viewport.style.removeProperty("height");
+        flipBody.style.removeProperty("transform");
+        return;
+      }
+
+      const angle = 180 * (eased - Number(showRivals));
+      flipBody.style.transform = `perspective(1000px) rotateY(${angle}deg)`;
+      if (compactLayout?.matches && compactHeights) {
+        const height =
+          compactHeights.gym * (1 - eased) + compactHeights.rival * eased;
+        viewport.style.height = `${height}px`;
+      } else {
+        viewport.style.removeProperty("height");
+      }
+      animation.frame = requestAnimationFrame(advanceFlip);
+    };
+
+    advanceFlip(startedAt);
   };
 
   const formatRivalSlug = (value: string) =>
@@ -187,11 +260,8 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
     }
   };
 
-  const renderLevelCapList = (
-    wrapperClasses: string,
-    isVisible: boolean = true,
-  ) => (
-    <div className={wrapperClasses} tabIndex={-1}>
+  const renderLevelCapList = () => (
+    <div ref={gymListRef} className={capListClasses} tabIndex={-1}>
       {levelCaps.map((cap, index) => {
         const arenaLabel = getLocalizedArenaLabel(
           t,
@@ -200,7 +270,9 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
           cap.arena,
         );
         const isLevelCapActive =
-          isVisible && !readOnly && canToggleLevelAtIndex(levelCaps, index);
+          !showRivalCaps &&
+          !readOnly &&
+          canToggleLevelAtIndex(levelCaps, index);
         return (
           <div
             key={cap.id}
@@ -245,14 +317,11 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
     </div>
   );
 
-  const renderRivalCapList = (
-    wrapperClasses: string,
-    isVisible: boolean = true,
-  ) => (
-    <div className={wrapperClasses} tabIndex={-1}>
+  const renderRivalCapList = () => (
+    <div ref={rivalListRef} className={capListClasses} tabIndex={-1}>
       {rivalCaps.map((cap, index) => {
         const isRivalCapActive =
-          isVisible && !readOnly && canToggleRivalAtIndex(rivalCaps, index);
+          showRivalCaps && !readOnly && canToggleRivalAtIndex(rivalCaps, index);
         const isHidden = isCensored && !cap.revealed;
         const canReveal =
           isHidden && index === nextRivalToRevealIndex && !readOnly;
@@ -299,7 +368,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
               {canReveal ? (
                 <button
                   onClick={() => onRivalCapReveal(index)}
-                  tabIndex={isVisible ? 0 : -1}
+                  tabIndex={showRivalCaps ? 0 : -1}
                   className={`w-full flex flex-wrap items-center justify-between pl-2 py-1.5 border rounded-md ${bgClasses}`}
                 >
                   {content}
@@ -373,8 +442,10 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-300 dark:border-gray-700 overflow-hidden flex flex-col">
       <div className="relative shrink-0">
         <h2
-          className="text-center p-2 text-white font-press-start text-[10px] transition-colors duration-500"
-          style={{ backgroundColor: showRivalCaps ? "#693992" : "#cf5930" }}
+          className="text-center p-2 text-white font-press-start text-[10px] motion-safe:transition-colors duration-300"
+          style={{
+            backgroundColor: requestedRivalCaps ? "#693992" : "#cf5930",
+          }}
         >
           {showRivalCaps
             ? t("tracker.infoPanel.rivalCapsLabel.rivals")
@@ -387,40 +458,27 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
         >
           <FiRefreshCw
             size={14}
-            className={`transition-transform duration-500 ${showRivalCaps ? "rotate-180" : ""}`}
+            className={`motion-safe:transition-transform duration-300 ${requestedRivalCaps ? "rotate-180" : ""}`}
           />
         </button>
       </div>
 
-      {isMobile ? (
-        showRivalCaps ? (
-          renderRivalCapList(
-            "p-2 space-y-1 max-h-[50vh] overflow-y-auto overscroll-contain custom-scrollbar",
-            true,
-          )
-        ) : (
-          renderLevelCapList(
-            "p-2 space-y-1 max-h-[50vh] overflow-y-auto overscroll-contain custom-scrollbar",
-            true,
-          )
-        )
-      ) : (
-        <div className="relative grow min-h-0">
-          <div className="absolute inset-0" hidden={showRivalCaps}>
-            {renderLevelCapList(
-              "p-2 pr-1 h-full overflow-y-auto space-y-1 overscroll-contain custom-scrollbar",
-              !showRivalCaps,
-            )}
+      <div ref={viewportRef} className="relative grow min-h-0">
+        <div ref={flipBodyRef} className="relative md:absolute md:inset-0">
+          <div
+            className={`md:absolute md:inset-0 ${showRivalCaps ? "invisible absolute inset-x-0 top-0 md:hidden" : ""}`}
+            inert={showRivalCaps}
+          >
+            {renderLevelCapList()}
           </div>
-
-          <div className="absolute inset-0" hidden={!showRivalCaps}>
-            {renderRivalCapList(
-              "p-2 pr-1 h-full overflow-y-auto space-y-1 overscroll-contain custom-scrollbar",
-              showRivalCaps,
-            )}
+          <div
+            className={`md:absolute md:inset-0 ${showRivalCaps ? "" : "invisible absolute inset-x-0 top-0 md:hidden"}`}
+            inert={!showRivalCaps}
+          >
+            {renderRivalCapList()}
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };
