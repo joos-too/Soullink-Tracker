@@ -264,7 +264,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
 
           const content = (
             <>
-              <div className="flex items-center gap-3 grow min-w-0 h-8">
+              <div className="flex items-center gap-2 grow basis-28 min-w-0 min-h-8">
                 {canReveal ? (
                   <FiEye
                     size={16}
@@ -277,7 +277,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
                   />
                 )}
                 <span
-                  className={`text-sm ${canReveal ? "text-gray-600 dark:text-gray-300" : "text-gray-400 dark:text-gray-500"}`}
+                  className={`text-start text-sm wrap-anywhere ${canReveal ? "text-gray-600 dark:text-gray-300" : "text-gray-400 dark:text-gray-500"}`}
                 >
                   {canReveal
                     ? t("tracker.infoPanel.nextRival")
@@ -285,7 +285,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
                 </span>
               </div>
               {showLevelsWhileCensored && (
-                <div className="flex items-center justify-end shrink-0 px-3">
+                <div className="flex items-center justify-end shrink-0 ml-auto px-3">
                   <span className="font-bold text-lg text-gray-800 dark:text-gray-200 text-center">
                     {renderLevelCaps(cap.level)}
                   </span>
@@ -300,13 +300,13 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
                 <button
                   onClick={() => onRivalCapReveal(index)}
                   tabIndex={isVisible ? 0 : -1}
-                  className={`w-full flex items-center justify-between pl-2 py-1.5 border rounded-md ${bgClasses}`}
+                  className={`w-full flex flex-wrap items-center justify-between pl-2 py-1.5 border rounded-md ${bgClasses}`}
                 >
                   {content}
                 </button>
               ) : (
                 <div
-                  className={`flex items-center justify-between pl-2 py-1.5 border rounded-md cursor-not-allowed ${bgClasses}`}
+                  className={`flex flex-wrap items-center justify-between pl-2 py-1.5 border rounded-md cursor-not-allowed ${bgClasses}`}
                 >
                   {content}
                 </div>
@@ -370,10 +370,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
   );
 
   return (
-    <div
-      className="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-300 dark:border-gray-700 overflow-hidden flex flex-col"
-      style={{ perspective: "1000px" }}
-    >
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-300 dark:border-gray-700 overflow-hidden flex flex-col">
       <div className="relative shrink-0">
         <h2
           className="text-center p-2 text-white font-press-start text-[10px] transition-colors duration-500"
@@ -408,35 +405,15 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
           )
         )
       ) : (
-        <div
-          className="relative grow min-h-0 transition-transform duration-700"
-          style={{
-            transformStyle: "preserve-3d",
-            transform: showRivalCaps ? "rotateY(180deg)" : "rotateY(0deg)",
-          }}
-        >
-          <div
-            className={`absolute w-full h-full ${showRivalCaps ? "pointer-events-none" : "pointer-events-auto"}`}
-            aria-hidden={showRivalCaps}
-            style={{
-              backfaceVisibility: "hidden",
-              transform: "rotateY(0deg)",
-            }}
-          >
+        <div className="relative grow min-h-0">
+          <div className="absolute inset-0" hidden={showRivalCaps}>
             {renderLevelCapList(
               "p-2 pr-1 h-full overflow-y-auto space-y-1 overscroll-contain custom-scrollbar",
               !showRivalCaps,
             )}
           </div>
 
-          <div
-            className={`absolute w-full h-full ${showRivalCaps ? "pointer-events-auto" : "pointer-events-none"}`}
-            aria-hidden={!showRivalCaps}
-            style={{
-              backfaceVisibility: "hidden",
-              transform: "rotateY(180deg)",
-            }}
-          >
+          <div className="absolute inset-0" hidden={!showRivalCaps}>
             {renderRivalCapList(
               "p-2 pr-1 h-full overflow-y-auto space-y-1 overscroll-contain custom-scrollbar",
               showRivalCaps,
