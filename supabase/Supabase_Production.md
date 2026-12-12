@@ -4,7 +4,7 @@
 
    **Cutover checkpoint.** [#304](https://github.com/joos-too/Soullink-Tracker/issues/304) tracks the move to Jan's Hetzner server. Agree on operator access, downtime, write freeze, DNS switch, rollback owner and decision point. Take a production backup and prove it restores into an isolated target, including Auth users, tracker data and migration history. Record the recovery procedure and reconcile source and restored data before routing traffic. The release workflow performs neither the copy nor the restore.
 
-2. **Prepare the host stack.** Install the [self-hosted Docker distribution](https://supabase.com/docs/guides/self-hosting/docker) with its setup helper. In the generated Supabase project directory, keep the generated secrets private. Set the following in the stack's `.env`, substituting the actual production values. Allow the exact frontend recovery URL in Auth.
+2. **Prepare the host stack.** Follow [Install the host stack](Self_Hosted_Setup.md#install-the-host-stack). In the generated Supabase project directory, keep the generated secrets private. Set the following in the stack's `.env`, substituting the actual production values. Allow the exact frontend recovery URL in Auth.
 
    ```dotenv
    SUPABASE_PUBLIC_URL=https://<api-host>
@@ -20,9 +20,7 @@
    SMTP_SENDER_NAME="<approved sender name>"
    ```
 
-   In the host Compose file, bind Kong HTTP and both Supavisor ports (session and transaction) to `127.0.0.1` on available ports. Remove the host mapping for Kong HTTPS. Configure the HTTPS hosts and Realtime proxy using the [Nginx setup guide](Nginx_Setup.md#frontend-and-supabase-api). The [frontend Compose file](../docker-compose.yml) publishes on all interfaces by default; restrict direct access to that port at the host/network boundary.
-
-   For example, if the default ports are free, the host mappings are `127.0.0.1:8000:8000/tcp` for Kong and `127.0.0.1:5432:5432/tcp`, `127.0.0.1:6543:6543/tcp` for Supavisor. On a shared host, choose distinct host ports and Compose project names for each stack; check for fixed container names in the generated Compose as well. Keep the session port consistent with the workflow setting in step 5.
+   Follow the [Kong HTTP](Self_Hosted_Setup.md#bind-kong-http-to-loopback) and [Supavisor pooler](Self_Hosted_Setup.md#bind-the-supavisor-pooler-to-loopback) steps to bind the gateway and database ports to loopback. Configure the HTTPS hosts and Realtime proxy using the [Nginx setup guide](Nginx_Setup.md#frontend-and-supabase-api). The [frontend Compose file](../docker-compose.yml) publishes on all interfaces by default; restrict direct access to that port at the host/network boundary.
 
 3. **Configure Auth and mail.** Copy [auth-settings](docker-compose.auth-settings.yml) beside the host's base Compose file.
 
