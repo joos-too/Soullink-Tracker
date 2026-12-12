@@ -15,7 +15,7 @@ import type {
   RivalCensorMode,
   RivalGender,
   TrackerMeta,
-} from "@/types";
+} from "@/src/types/domain";
 import { createLinkId } from "@/src/services/linkIds.ts";
 import { killLink, restoreLink } from "@/src/services/linkLifecycle.ts";
 import {
@@ -54,7 +54,6 @@ import {
 import { saveRuleset } from "@/src/services/rulesets";
 import { useTranslation } from "react-i18next";
 import { resolvePokemonLocationDisplay } from "@/src/services/search/locationSearch.ts";
-import "@/src/pokeapi"; // initialize Pokedex once so sprite caching SW gets registered
 
 const AUTOSAVE_DEBOUNCE_MS = 200;
 const MAX_SUPPORTED_GENERATION = 9;
@@ -99,7 +98,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
     setTrackerMetas,
     removeTrackerLocally,
     userUseGenerationSprites,
-    userUseSpritesInTeamTable,
+    userPokemonImageStyle,
     userMultiLocaleSearch,
     effectiveWikiId,
   } = useAppSession();
@@ -206,11 +205,15 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
 
   const generationSpritePath = useMemo(() => {
     // Use generation-specific sprites if enabled
-    if (userUseGenerationSprites && activeGameVersionId) {
+    if (
+      userPokemonImageStyle !== "artwork" &&
+      userUseGenerationSprites &&
+      activeGameVersionId
+    ) {
       return getGenerationSpritePath(activeGameVersionId);
     }
     return null;
-  }, [userUseGenerationSprites, activeGameVersionId]);
+  }, [userPokemonImageStyle, userUseGenerationSprites, activeGameVersionId]);
 
   // ── Box filters & bad links (local view) ──────────────
   const { hiddenLinkIds, toggleHiddenLink, resetAllHiddenLinks } =
@@ -223,24 +226,33 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
     ? `boxHideHiddenLinks:${activeTrackerId}`
     : null;
 
+  const soloBoxScope = activeTrackerMeta.playerNames.length === 1;
   const loadBoxTypeFilter = (key: string | null): TypeFilterEntry => {
-    if (!key) return { types: [], playerIndex: null };
+    const defaultPlayerIndex = soloBoxScope ? 0 : null;
+    if (!key) return { types: [], playerIndex: defaultPlayerIndex };
     try {
       const stored = localStorage.getItem(key);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed && Array.isArray(parsed.types)) {
+          const storedPlayerIndex =
+            typeof parsed.playerIndex === "number" ? parsed.playerIndex : null;
+          const playerIndex = defaultPlayerIndex ?? storedPlayerIndex;
+          const keepAuto =
+            parsed.auto === true &&
+            playerIndex !== null &&
+            playerIndex === storedPlayerIndex;
           return {
-            types: parsed.types,
-            playerIndex:
-              typeof parsed.playerIndex === "number"
-                ? parsed.playerIndex
-                : null,
+            types: parsed.auto === true && !keepAuto ? [] : parsed.types,
+            playerIndex,
+            ...(keepAuto ? { auto: true } : {}),
           };
         }
       }
-    } catch {}
-    return { types: [], playerIndex: null };
+    } catch {
+      // Fall back to the default filter if storage is blocked or invalid.
+    }
+    return { types: [], playerIndex: defaultPlayerIndex };
   };
 
   const [boxTypeFilter, setBoxTypeFilter] = useState<TypeFilterEntry>(() =>
@@ -252,7 +264,9 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
       if (boxTypeFilterKey) {
         localStorage.setItem(boxTypeFilterKey, JSON.stringify(filter));
       }
-    } catch {}
+    } catch {
+      // The filter still applies for the current session.
+    }
   };
 
   const loadBoxHideHiddenLinks = (key: string | null): boolean => {
@@ -273,14 +287,16 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
       if (boxHideHiddenLinksKey) {
         localStorage.setItem(boxHideHiddenLinksKey, String(value));
       }
-    } catch {}
+    } catch {
+      // The visibility setting still applies for the current session.
+    }
   };
 
   // Reset filter state when switching trackers
   useEffect(() => {
     setBoxTypeFilter(loadBoxTypeFilter(boxTypeFilterKey));
     setBoxHideHiddenLinks(loadBoxHideHiddenLinks(boxHideHiddenLinksKey));
-  }, [boxTypeFilterKey, boxHideHiddenLinksKey]);
+  }, [boxTypeFilterKey, boxHideHiddenLinksKey, soloBoxScope]);
   const [boxFiltersExpanded, setBoxFiltersExpanded] = useState(() => {
     try {
       return localStorage.getItem("boxFiltersExpanded") === "true";
@@ -292,7 +308,9 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
     setBoxFiltersExpanded(value);
     try {
       localStorage.setItem("boxFiltersExpanded", String(value));
-    } catch {}
+    } catch {
+      // The panel still updates for the current session.
+    }
   };
 
   const filteredBox = useMemo(() => {
@@ -492,6 +510,8 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
       pairId: LinkId,
       playerIndex: number,
       newId: number,
+      sourceId: number,
+      itemId?: string,
     ) => {
       if (isReadOnly) return;
       setData((prev) => {
@@ -504,13 +524,31 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
           prev[collection].some((pair) => pair.id === pairId),
         );
         if (!currentKey) return prev;
+        const pair = prev[currentKey].find((entry) => entry.id === pairId);
+        const member = pair?.members[playerIndex];
+        if (member?.id !== sourceId) return prev;
+
+        let items = prev.items;
+        if (itemId !== undefined) {
+          const playerItems = items[playerIndex] ?? [];
+          const itemIndex = playerItems.findIndex(
+            (entry) => entry.id === itemId && entry.inBag && !entry.used,
+          );
+          if (itemIndex === -1) return prev;
+          items = [...items];
+          items[playerIndex] = playerItems.map((entry, index) =>
+            index === itemIndex ? { ...entry, used: true } : entry,
+          );
+        }
+
         return {
           ...prev,
+          items,
           [currentKey]: prev[currentKey].map((pair) => {
             if (pair.id !== pairId) return pair;
             const members = [...pair.members];
             members[playerIndex] = {
-              ...(members[playerIndex] ?? { nickname: "" }),
+              ...member,
               id: newId,
               name: "",
             };
@@ -1268,9 +1306,11 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
           const details = Array.isArray(error.details)
             ? ` (${error.details.join(", ")})`
             : "";
-          throw new Error(`${error.message}${details}`);
+          throw new Error(`${error.message}${details}`, { cause: error });
         }
-        throw new Error("Mitglied konnte nicht hinzugefügt werden.");
+        throw new Error("Mitglied konnte nicht hinzugefügt werden.", {
+          cause: error,
+        });
       }
     },
     [activeTrackerId],
@@ -1299,9 +1339,11 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
       } catch (error) {
         if (isLeaving) setIsExiting(false);
         if (error instanceof TrackerOperationError) {
-          throw new Error(error.message);
+          throw error;
         }
-        throw new Error("Mitglied konnte nicht entfernt werden.");
+        throw new Error("Mitglied konnte nicht entfernt werden.", {
+          cause: error,
+        });
       }
     },
     [
@@ -1529,12 +1571,12 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
           teamTableProps={{
             title: t("team.teamTitle"),
             data: data.team,
+            items: data.items,
             playerNames: resolvedPlayerNames,
             playerColors,
             onEditLink: (pairId, payload) =>
               handleEditLink("team", pairId, payload),
-            onEvolveLink: (pairId, playerIndex, newId) =>
-              handleEvolveLink("team", pairId, playerIndex, newId),
+            onEvolveLink: (...args) => handleEvolveLink("team", ...args),
             canonicalLinkIds: editableLinkIds,
             onAddToGraveyard: handleAddToGraveyard,
             onAddLink: handleAddTeamPair,
@@ -1555,7 +1597,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
             gameVersionId: activeGameVersionId || undefined,
             readOnly: isReadOnly,
             generationSpritePath,
-            useSpritesInTeamTable: userUseSpritesInTeamTable,
+            useSpritesInTeamTable: userPokemonImageStyle === "sprites",
             wikiId: effectiveWikiId,
             badLinkIds: hiddenLinkIds,
             onToggleBadLink: isReadOnly ? undefined : toggleHiddenLink,
@@ -1565,12 +1607,12 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
           boxTableProps={{
             title: t("team.boxTitle"),
             data: filteredBox,
+            items: data.items,
             playerNames: resolvedPlayerNames,
             playerColors,
             onEditLink: (pairId, payload) =>
               handleEditLink("box", pairId, payload),
-            onEvolveLink: (pairId, playerIndex, newId) =>
-              handleEvolveLink("box", pairId, playerIndex, newId),
+            onEvolveLink: (...args) => handleEvolveLink("box", ...args),
             canonicalLinkIds: editableLinkIds,
             onAddToGraveyard: handleAddToGraveyard,
             onDeleteLink: handleDeleteLink,
@@ -1592,7 +1634,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
             gameVersionId: activeGameVersionId || undefined,
             readOnly: isReadOnly,
             generationSpritePath,
-            useSpritesInTeamTable: userUseSpritesInTeamTable,
+            useSpritesInTeamTable: userPokemonImageStyle === "sprites",
             wikiId: effectiveWikiId,
             badLinkIds: hiddenLinkIds,
             onToggleBadLink: isReadOnly ? undefined : toggleHiddenLink,

@@ -5,6 +5,7 @@ export interface ToggleSwitchProps {
   checked: boolean;
   onChange: (enabled: boolean) => void;
   ariaLabel?: string;
+  ariaDescribedBy?: string;
   disabled?: boolean;
   size?: "sm" | "md";
 }
@@ -14,6 +15,7 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   checked,
   onChange,
   ariaLabel,
+  ariaDescribedBy,
   disabled,
   size = "md",
 }) => {
@@ -40,6 +42,7 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         disabled={disabled}
         className="sr-only"
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
       />
       <span aria-hidden="true" className={trackClasses}>
         <span className={thumbClasses} />

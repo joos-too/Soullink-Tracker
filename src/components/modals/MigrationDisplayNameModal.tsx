@@ -20,10 +20,10 @@ const MigrationDisplayNameModal: React.FC<MigrationDisplayNameModalProps> = ({
   onSave,
 }) => {
   const { t } = useTranslation();
-  const { containerRef } = useFocusTrap(isOpen);
   const titleId = useId();
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [saving, setSaving] = useState(false);
+  const { containerRef } = useFocusTrap(isOpen, saving ? null : onClose, 1);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

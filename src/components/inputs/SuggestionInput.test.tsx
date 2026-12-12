@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useFocusTrap } from "@/src/hooks/useFocusTrap";
 import i18n from "@/src/i18n.ts";
 import SuggestionInput from "./SuggestionInput.tsx";
 
@@ -31,6 +32,31 @@ describe("SuggestionInput", () => {
   beforeEach(async () => {
     await i18n.changeLanguage("en");
     fetchSuggestions.mockClear();
+  });
+
+  it("dismisses suggestions before the surrounding dialog", async () => {
+    const close = vi.fn();
+    function Dialog() {
+      const { containerRef } = useFocusTrap(true, close);
+      return (
+        <div ref={containerRef} role="dialog" aria-label="Edit Pokémon">
+          <Harness />
+        </div>
+      );
+    }
+
+    const user = userEvent.setup();
+    render(<Dialog />);
+    const input = screen.getByRole("textbox", { name: /Pokémon/ });
+    await user.type(input, "Charm");
+    await screen.findByRole("option", { name: "Charmander" });
+
+    await user.keyboard("{Escape}");
+    expect(input).toHaveAttribute("aria-expanded", "false");
+    expect(close).not.toHaveBeenCalled();
+
+    await user.keyboard("{Escape}");
+    expect(close).toHaveBeenCalledOnce();
   });
 
   it.each(["click", "enter"] as const)(

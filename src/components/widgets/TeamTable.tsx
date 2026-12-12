@@ -1,6 +1,11 @@
-import SpriteImage from "@/src/components/other/SpriteImage.tsx";
+import SpriteImage from "@/src/components/images/SpriteImage.tsx";
 import React, { useEffect, useMemo, useState } from "react";
-import type { LinkEditPayload, LinkId, PokemonLink } from "@/types.ts";
+import type {
+  ItemEntry,
+  LinkEditPayload,
+  LinkId,
+  PokemonLink,
+} from "@/src/types/domain.ts";
 import EditPairModal from "@/src/components/modals/EditPairModal.tsx";
 import SelectEvolveModal from "@/src/components/modals/SelectEvolveModal.tsx";
 import {
@@ -27,10 +32,17 @@ import { normalizeLanguage } from "@/src/utils/language.ts";
 interface TeamTableProps {
   title: string;
   data: PokemonLink[];
+  items: ItemEntry[][];
   playerNames: string[];
   playerColors: string[];
   onEditLink: (pairId: LinkId, payload: LinkEditPayload) => void;
-  onEvolveLink: (pairId: LinkId, playerIndex: number, newId: number) => void;
+  onEvolveLink: (
+    pairId: LinkId,
+    playerIndex: number,
+    newId: number,
+    sourceId: number,
+    itemId?: string,
+  ) => void;
   onAddToGraveyard: (pair: PokemonLink) => void;
   onDeleteLink?: (pair: PokemonLink) => void;
   onAddLink: (payload: LinkEditPayload) => void;
@@ -71,6 +83,7 @@ interface EvolutionModalSession {
 const TeamTable: React.FC<TeamTableProps> = ({
   title,
   data,
+  items,
   playerNames,
   playerColors,
   onEditLink,
@@ -296,7 +309,7 @@ const TeamTable: React.FC<TeamTableProps> = ({
                               <SpriteImage
                                 src={imgURL}
                                 alt=""
-                                className="block max-h-full max-w-full object-contain"
+                                className="block h-full w-full object-contain"
                                 loading="lazy"
                               />
                             </div>
@@ -513,12 +526,20 @@ const TeamTable: React.FC<TeamTableProps> = ({
       {!readOnly && evolutionSession && (
         <SelectEvolveModal
           onClose={() => setEvolutionSession(null)}
-          onConfirm={(playerIndex, _newName, newId) => {
-            if (!linkExists(evolutionSession.pairId)) return;
-            onEvolveLink(evolutionSession.pairId, playerIndex, newId);
+          onConfirm={(playerIndex, newId, itemId) => {
+            const sourceId = evolutionSession.pair.members[playerIndex]?.id;
+            if (!sourceId || !linkExists(evolutionSession.pairId)) return;
+            onEvolveLink(
+              evolutionSession.pairId,
+              playerIndex,
+              newId,
+              sourceId,
+              itemId,
+            );
             setEvolutionSession(null);
           }}
           pair={evolutionSession.pair}
+          items={items}
           playerLabels={evolutionSession.playerLabels}
           maxGeneration={pokemonGenerationLimit}
           gameVersionId={gameVersionId}

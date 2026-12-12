@@ -1,6 +1,6 @@
 import React, { useId } from "react";
 import { FiCopy, FiSave, FiX } from "react-icons/fi";
-import type { Ruleset } from "@/types.ts";
+import type { Ruleset } from "@/src/types/domain.ts";
 import { useTranslation } from "react-i18next";
 import { focusRingClasses } from "@/src/styles/focusRing.ts";
 import { useFocusTrap } from "@/src/hooks/useFocusTrap.ts";
@@ -33,7 +33,7 @@ const RulesetSaveModal: React.FC<RulesetSaveModalProps> = ({
   rulesetOverwriteName,
 }) => {
   const { t } = useTranslation();
-  const { containerRef } = useFocusTrap(isOpen);
+  const { containerRef } = useFocusTrap(isOpen, isLoading ? null : onClose);
   const titleId = useId();
   const modalMessage =
     reason === "switch"

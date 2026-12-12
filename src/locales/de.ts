@@ -1,4 +1,21 @@
 export const de = {
+  legalNotice: {
+    contact: "Kontakt",
+    phone: "Telefon",
+    email: "E-Mail",
+  },
+  footer: {
+    github: "Auf GitHub ansehen",
+    legalNavigation: "Rechtliche Informationen",
+    legalNotice: "Impressum",
+    privacyPolicy: "Datenschutzerklärung",
+    trademarks:
+      "Pokémon und alle zugehörigen Namen und Charaktere sind Marken ihrer jeweiligen Eigentümer.",
+    copyright:
+      "© 2026 Pokémon. © 1995–2026 Nintendo / Creatures Inc. / GAME FREAK inc.",
+    disclaimer:
+      "Dies ist ein nicht kommerzielles Fanprojekt, das mit keinem dieser Unternehmen verbunden ist.",
+  },
   common: {
     appName: "Soullink Tracker",
     search: "Suchen",
@@ -127,7 +144,7 @@ export const de = {
       playerPlaceholder: "Name",
       membersLabel: "Mitglieder (optional)",
       membersDescription:
-        "Füge Emails hinzu, die als Mitglieder oder Gäste auf diesen Tracker zugreifen dürfen.",
+        "Füge E-Mails hinzu, die als Mitglieder oder Gäste auf diesen Tracker zugreifen dürfen.",
       addMember: "E‑Mail",
       removeMember: "E‑Mail entfernen",
       submitting: "Erstelle…",
@@ -249,9 +266,6 @@ export const de = {
       resetRun: "Run zurücksetzen",
       settings: "Einstellungen",
     },
-    footer: {
-      github: "Auf GitHub ansehen",
-    },
     locations: {
       title: "Abgegraste Gebiete",
       empty: "Noch keine Gebiete eingetragen.",
@@ -342,7 +356,10 @@ export const de = {
       loading: "Lade Entwicklungen…",
       noneAvailable: "Für diese Pokémon sind keine Entwicklungen verfügbar.",
       methodUnknown: "Bedingung unbekannt",
-      locationPrefix: "Level-Up - Ort: ",
+      noMatchingItems: "Kein passendes Item im Item-Tracker.",
+      itemUnavailable: "Das ausgewählte Item ist nicht mehr im Beutel.",
+      clearItem: "Item-Auswahl aufheben",
+      locationPrefix: "Levelaufstieg - Ort: ",
       buttonCancel: "Abbrechen",
       buttonConfirm: "Bestätigen",
       unavailable: "In dieser Version nicht verfügbar",
@@ -449,7 +466,8 @@ export const de = {
     hiddenLinksSection: "Versteckte Links",
     autoTypeFilter: "Auto",
     autoTypeFilterTooltip:
-      "Alle Typen auswählen, die im Team dieses Spielers fehlen",
+      "Wählt die fehlenden Typen im Team des ausgewählten Spielers.",
+    autoTypeFilterSoloHint: "Wählt die Typen aus, die deinem Team fehlen.",
     autoTypeFilterDisabledTooltip:
       "Wähle zuerst einen Spieler aus, um den Auto-Filter zu nutzen",
     clearFilters: "Filter zurücksetzen",
@@ -595,13 +613,6 @@ export const de = {
         description:
           "Zeige Pokémon-Sprites im Stil der jeweiligen Generation an.",
       },
-      spritesInTeamTable: {
-        title: "Sprites überall verwenden",
-        tooltipLabel: "Info Sprites überall",
-        tooltip:
-          "Verwende Sprites statt offizieller Artworks überall in der App. Respektiert die anderen Sprite-Einstellungen.",
-        description: "Zeige Sprites statt Artworks in allen Ansichten an.",
-      },
       infiniteFossils: {
         title: "Unendliche Fossile",
         tooltipLabel: "Info Unendliche Fossile",
@@ -672,16 +683,24 @@ export const de = {
     account: {
       title: "Account",
       description:
-        "Hier findest du deine Anmeldedaten und kannst dein Passwort per Email zurücksetzen.",
+        "Verwalte deine Anmeldedaten oder ändere deinen Anzeigenamen.",
     },
-    emailLabel: "Email",
-    emailInfo:
-      "Wir senden einen Link zum Zurücksetzen deines Passworts an diese Adresse. Er ist 60 Minuten gültig.",
-    emailReadOnly: "Deine Email-Adresse kann nicht geändert werden.",
+    emailLabel: "E-Mail",
+    emailInfo: "Ändere deine E-Mail oder setze dein Passwort zurück.",
+    emailChange: {
+      edit: "E-Mail bearbeiten",
+      send: "Bestätigungslink senden",
+      sent: "Wir haben einen Bestätigungslink an {{email}} gesendet.",
+      alreadyInUse: "Diese E-Mail-Adresse wird bereits verwendet.",
+      invalidEmail: "Gib eine gültige E-Mail-Adresse ein.",
+      failed:
+        "Der Bestätigungslink konnte nicht gesendet werden. Versuche es gleich noch einmal.",
+    },
     displayName: {
       label: "Anzeigename",
-      info: "Dieser Name wird anderen Mitgliedern deiner Tracker angezeigt. Er muss nicht eindeutig sein.",
+      info: "Dieser Name wird anderen Mitgliedern deiner Tracker angezeigt.",
       save: "Anzeigenamen speichern",
+      saved: "Anzeigename gespeichert.",
       required: "Bitte gib einen Anzeigenamen ein.",
       tooLong: "Ein Anzeigename darf höchstens 50 Zeichen enthalten.",
       saveFailed: "Der Anzeigename konnte nicht gespeichert werden.",
@@ -696,7 +715,7 @@ export const de = {
     },
     messages: {
       resetEmailSent:
-        "Wir haben dir eine Email mit einem Link zum Zurücksetzen deines Passworts geschickt.",
+        "Wir haben dir eine E-Mail mit einem Link zum Zurücksetzen deines Passworts geschickt. Der Link ist 24 Stunden gültig.",
     },
     language: {
       title: "Sprache",
@@ -711,6 +730,18 @@ export const de = {
     },
     sprites: {
       title: "Sprites",
+      imageStyle: {
+        title: "Pokémon-Bilder",
+        tooltip:
+          "Wähle zwischen offiziellen Artworks, klassischen Sprites oder einer gemischten Darstellung.",
+        description:
+          "Wähle den Stil, in welchem Pokémon in der gesamten App dargestellt werden.",
+        artwork: "Artworks",
+        mixed: "Gemischt",
+        sprites: "Sprites",
+        saveError:
+          "Die Auswahl ist für diese Sitzung aktiv, konnte aber nicht gespeichert werden.",
+      },
     },
     wiki: {
       title: "Wiki-Anbieter",
@@ -720,7 +751,40 @@ export const de = {
       languageEN: "EN",
     },
   },
+  personalization: {
+    title: "Personalisiere deine Erfahrung",
+    description:
+      "Wähle aus, wie der Soullink Tracker aussehen und sich verhalten soll. Du kannst diese Einstellungen jederzeit wieder ändern.",
+    allowImages: "Ich möchte externe Bilder von GitHub erlauben.",
+    imageConfirmationTitle: "Bist du sicher?",
+    continue: "Weiter zum Tracker",
+    saveError:
+      "Die Personalisierung konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
+  },
+  privacy: {
+    policy: "Datenschutzerklärung",
+    settings: "Datenschutzeinstellungen",
+    notice: {
+      title: "Datenschutz und Browserspeicher",
+      description:
+        "Wir verwenden Cookies für die sichere Anmeldung und Browserspeicher, um deine Einstellungen zu speichern. Wenn du ‚Angemeldet bleiben‘ auswählst, bleiben die Anmelde-Cookies 90 Tage erhalten und werden während der Nutzung erneuert. Beim Abmelden werden die Anmelde-Cookies gelöscht. Weitere Informationen findest du in unserer <privacyLink>Datenschutzerklärung</privacyLink>.",
+      close: "Verstanden",
+    },
+    images: {
+      placeholder: "Bilder gesperrt – Einstellungen öffnen",
+      title: "Externe Bilder von GitHub",
+      description:
+        "Pokémon- und Item-Bilder werden von GitHub heruntergeladen. Dabei werden deine IP-Adresse und technische Anfragedaten an GitHub übermittelt. Die Bilder können zur Verkürzung der Ladezeiten im Cache deines Browsers gespeichert werden. Du kannst den Tracker ohne externe Bilder verwenden und deine Auswahl im Nachhinein ändern.",
+      withdrawal:
+        "Beim Ausschalten werden keine externen Bilder mehr geladen und der Bild-Cache der App wird in diesem Browser gelöscht!",
+      allow: "Externe Bilder erlauben",
+      decline: "Ohne externe Bilder fortfahren",
+      saveError:
+        "Deine Auswahl konnte nicht gespeichert werden. Bitte versuche es erneut.",
+    },
+  },
   auth: {
+    staySignedIn: "Angemeldet bleiben",
     login: {
       title: "Soullink Tracker",
       headline: "Anmeldung erforderlich",
@@ -747,7 +811,7 @@ export const de = {
       displayNameLabel: "Anzeigename",
       displayNamePlaceholder: "Trainername",
       displayNameInfo:
-        "Dieser Name ist für Mitglieder deiner Tracker sichtbar und muss nicht eindeutig sein.",
+        "Dieser Name ist für andere Nutzer sichtbar und muss nicht eindeutig sein.",
       displayNameRequired: "Bitte gib einen Anzeigenamen ein.",
       displayNameTooLong:
         "Ein Anzeigename darf höchstens 50 Zeichen enthalten.",

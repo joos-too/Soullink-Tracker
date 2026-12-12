@@ -1,3 +1,4 @@
+import PageLayout from "@/src/components/layout/PageLayout";
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
   FiCopy,
@@ -8,7 +9,7 @@ import {
   FiTrash2,
   FiX,
 } from "react-icons/fi";
-import type { Ruleset } from "@/types.ts";
+import type { Ruleset } from "@/src/types/domain.ts";
 import type { SaveRulesetPayload } from "@/src/services/rulesets.ts";
 import { useTranslation } from "react-i18next";
 import {
@@ -51,7 +52,6 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { containerRef: confirmModalRef } = useFocusTrap(confirmDeleteOpen);
   const confirmModalTitleId = useId();
 
   const selectedRuleset = useMemo(
@@ -59,6 +59,13 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
     [rulesets, selectedId],
   );
   const isPreset = Boolean(selectedRuleset?.isPreset);
+  const closeDeleteConfirmation = () => setConfirmDeleteOpen(false);
+  const showDeleteConfirmation =
+    confirmDeleteOpen && selectedRuleset && !isPreset;
+  const { containerRef: confirmModalRef } = useFocusTrap(
+    Boolean(showDeleteConfirmation),
+    closeDeleteConfirmation,
+  );
 
   const applyDraftFrom = useCallback(
     (source?: Partial<Ruleset> | null, copyName: boolean = false) => {
@@ -201,7 +208,7 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
 
   return (
     <div className="min-h-screen bg-[#f0f0f0] dark:bg-gray-900 text-gray-800 dark:text-gray-100 px-3 py-6 sm:py-10">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <PageLayout width="rulesets" className="space-y-6">
         <header className="flex items-center justify-between gap-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-5 sm:px-6 shadow-[6px_6px_0_0_rgba(31,41,55,0.25)] dark:shadow-[6px_6px_0_0_rgba(0,0,0,0.35)]">
           <div className="flex min-w-0 flex-1 flex-col justify-center min-h-16 sm:min-h-20">
             <h1 className="text-xl sm:text-3xl font-press-start text-gray-900 dark:text-gray-100 mt-2">
@@ -495,9 +502,9 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
             </div>
           </section>
         </div>
-      </div>
+      </PageLayout>
 
-      {confirmDeleteOpen && selectedRuleset && !selectedRuleset.isPreset && (
+      {showDeleteConfirmation && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-3">
           <div
             ref={confirmModalRef}
@@ -516,7 +523,7 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
               </h2>
               <button
                 type="button"
-                onClick={() => setConfirmDeleteOpen(false)}
+                onClick={closeDeleteConfirmation}
                 className={`text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 rounded-md ${focusRingClasses}`}
                 aria-label={t("common.close")}
               >
@@ -531,7 +538,7 @@ const RulesetEditorPage: React.FC<RulesetEditorPageProps> = ({
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setConfirmDeleteOpen(false)}
+                onClick={closeDeleteConfirmation}
                 className={`inline-flex items-center gap-2 rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700 ${focusRingClasses}`}
               >
                 {t("common.cancel")}
