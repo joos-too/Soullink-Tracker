@@ -20,7 +20,7 @@
    SMTP_SENDER_NAME="<approved sender name>"
    ```
 
-   In the host Compose file, bind Kong HTTP and both Supavisor ports (session and transaction) to `127.0.0.1` on available ports. Remove the host mapping for Kong HTTPS. Configure Nginx with valid certificates, HTTP-to-HTTPS redirects, the frontend upstream at `127.0.0.1:8067` (adjust to `APP_PORT`) and the API upstream at the chosen Kong HTTP port. Forward Host and X-Forwarded-Proto. For `/realtime/v1/`, forward Upgrade and Connection over HTTP/1.1. The [frontend Compose file](../docker-compose.yml) publishes on all interfaces by default; restrict direct access to that port at the host/network boundary. Validate with `nginx -t` before reloading.
+   In the host Compose file, bind Kong HTTP and both Supavisor ports (session and transaction) to `127.0.0.1` on available ports. Remove the host mapping for Kong HTTPS. Configure the HTTPS hosts and Realtime proxy using the [Nginx setup guide](Nginx_Setup.md#frontend-and-supabase-api). The [frontend Compose file](../docker-compose.yml) publishes on all interfaces by default; restrict direct access to that port at the host/network boundary.
 
    For example, if the default ports are free, the host mappings are `127.0.0.1:8000:8000/tcp` for Kong and `127.0.0.1:5432:5432/tcp`, `127.0.0.1:6543:6543/tcp` for Supavisor. On a shared host, choose distinct host ports and Compose project names for each stack; check for fixed container names in the generated Compose as well. Keep the session port consistent with the workflow setting in step 5.
 
