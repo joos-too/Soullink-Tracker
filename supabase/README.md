@@ -125,7 +125,9 @@ Never put database URLs, service-role keys, or exports and reports containing us
 
 ### Automated hosted deployments
 
-Use the [staging runbook](Supabase_Staging.md) or the [production runbook](Supabase_Production.md) for host setup, environment variables, deployment and verification. Promote releases through a `staging` to `master` pull request. Once a migration reaches either hosted database, preserve its SQL file and add a new forward migration for further changes.
+Use the [staging runbook](Supabase_Staging.md) or the [production runbook](Supabase_Production.md) for host setup, environment variables, deployment and verification. For host proxy configuration, see [Nginx for Supabase and staging Mailpit](Nginx_Setup.md).
+
+Promote releases through a `staging` to `master` pull request. Once a migration reaches either hosted database, preserve its SQL file and add a new forward migration for further changes.
 
 ### Staging deployment reset
 
