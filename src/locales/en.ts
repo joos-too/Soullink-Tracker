@@ -459,7 +459,9 @@ export const en = {
     hideHiddenLinks: "Completely hide hidden links",
     hiddenLinksSection: "Hidden Links",
     autoTypeFilter: "Auto",
-    autoTypeFilterTooltip: "Select all types not covered by this player's team",
+    autoTypeFilterTooltip:
+      "Selects types missing from the selected player’s team.",
+    autoTypeFilterSoloHint: "Selects the types missing from your team.",
     autoTypeFilterDisabledTooltip: "Select a player first to use auto filter",
     clearFilters: "Clear filters",
     toggleHideLink: "Hide link",
