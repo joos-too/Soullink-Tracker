@@ -461,6 +461,7 @@ export const en = {
     autoTypeFilter: "Auto",
     autoTypeFilterTooltip:
       "Select types missing from this player's team. Turns off when you switch players.",
+    autoTypeFilterSoloHint: "Selects the types missing from your team.",
     autoTypeFilterDisabledTooltip: "Select a player first to use auto filter",
     clearFilters: "Clear filters",
     toggleHideLink: "Hide link",

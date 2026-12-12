@@ -464,6 +464,7 @@ export const de = {
     autoTypeFilter: "Auto",
     autoTypeFilterTooltip:
       "Fehlende Typen im Team auswählen. Beim Spielerwechsel schaltet sich Auto aus.",
+    autoTypeFilterSoloHint: "Wählt die Typen aus, die deinem Team fehlen.",
     autoTypeFilterDisabledTooltip:
       "Wähle zuerst einen Spieler aus, um den Auto-Filter zu nutzen",
     clearFilters: "Filter zurücksetzen",

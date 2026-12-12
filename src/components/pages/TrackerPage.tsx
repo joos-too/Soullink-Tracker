@@ -226,28 +226,33 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
     ? `boxHideHiddenLinks:${activeTrackerId}`
     : null;
 
+  const soloBoxScope = activeTrackerMeta.playerNames.length === 1;
   const loadBoxTypeFilter = (key: string | null): TypeFilterEntry => {
-    if (!key) return { types: [], playerIndex: null };
+    const defaultPlayerIndex = soloBoxScope ? 0 : null;
+    if (!key) return { types: [], playerIndex: defaultPlayerIndex };
     try {
       const stored = localStorage.getItem(key);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed && Array.isArray(parsed.types)) {
-          const playerIndex =
+          const storedPlayerIndex =
             typeof parsed.playerIndex === "number" ? parsed.playerIndex : null;
+          const playerIndex = defaultPlayerIndex ?? storedPlayerIndex;
+          const keepAuto =
+            parsed.auto === true &&
+            playerIndex !== null &&
+            playerIndex === storedPlayerIndex;
           return {
-            types: parsed.types,
+            types: parsed.auto === true && !keepAuto ? [] : parsed.types,
             playerIndex,
-            ...(playerIndex !== null && parsed.auto === true
-              ? { auto: true }
-              : {}),
+            ...(keepAuto ? { auto: true } : {}),
           };
         }
       }
     } catch {
       // Fall back to the default filter if storage is blocked or invalid.
     }
-    return { types: [], playerIndex: null };
+    return { types: [], playerIndex: defaultPlayerIndex };
   };
 
   const [boxTypeFilter, setBoxTypeFilter] = useState<TypeFilterEntry>(() =>
@@ -291,7 +296,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
   useEffect(() => {
     setBoxTypeFilter(loadBoxTypeFilter(boxTypeFilterKey));
     setBoxHideHiddenLinks(loadBoxHideHiddenLinks(boxHideHiddenLinksKey));
-  }, [boxTypeFilterKey, boxHideHiddenLinksKey]);
+  }, [boxTypeFilterKey, boxHideHiddenLinksKey, soloBoxScope]);
   const [boxFiltersExpanded, setBoxFiltersExpanded] = useState(() => {
     try {
       return localStorage.getItem("boxFiltersExpanded") === "true";
