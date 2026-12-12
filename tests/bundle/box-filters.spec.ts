@@ -79,7 +79,7 @@ async function openTracker(page: Page, { solo = false, locale = "en" } = {}) {
     .click();
 }
 
-test("box Auto resets on player switch; manual types survive a reload and switch", async ({
+test("box Auto follows the selected player and clears on All; manual types persist", async ({
   page,
 }) => {
   await openTracker(page);
@@ -96,17 +96,29 @@ test("box Auto resets on player switch; manual types survive a reload and switch
   await page.reload();
   await expect(auto).toBeChecked();
   await players.getByRole("button", { name: "Blue", exact: true }).click();
-  await expect(auto).not.toBeChecked();
+  await expect(auto).toBeChecked();
   await expect(fire).toHaveAttribute("aria-pressed", "false");
+  await expect(types.getByRole("button", { name: "GRASS" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(
     await page.evaluate(
       (key) => JSON.parse(localStorage.getItem(key)!),
       filterKey,
     ),
   ).toEqual({
-    types: [],
+    types: expect.arrayContaining(["grass", "water"]),
     playerIndex: 1,
+    auto: true,
   });
+  await page.reload();
+  await expect(auto).toBeChecked();
+  await expect(fire).toHaveAttribute("aria-pressed", "false");
+  await players.getByRole("button", { name: "All", exact: true }).click();
+  await expect(auto).toBeDisabled();
+  await expect(auto).not.toBeChecked();
+  await expect(water).toHaveAttribute("aria-pressed", "false");
 
   await water.click();
   await page.reload();
@@ -182,8 +194,11 @@ test.describe("mobile box filters", () => {
 
       if (!solo) {
         await players.getByRole("button", { name: "Blue", exact: true }).tap();
-        await expect(auto).not.toBeChecked();
+        await expect(auto).toBeChecked();
         await expect(fire).toHaveAttribute("aria-pressed", "false");
+        await expect(
+          types.getByRole("button", { name: "PFLANZE" }),
+        ).toHaveAttribute("aria-pressed", "true");
       }
 
       if (solo) {

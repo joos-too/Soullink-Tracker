@@ -61,8 +61,21 @@ const BoxFilters: React.FC<BoxFiltersProps> = ({
     onTypeFilterChange({ types: next, playerIndex: typeFilter.playerIndex });
   };
 
+  const autoFilterForPlayer = (playerIndex: number): TypeFilterEntry => {
+    const teamTypes = playerTypeSlugs.get(playerIndex);
+    return {
+      types: ALL_TYPE_SLUGS.filter((slug) => !teamTypes?.has(slug)),
+      playerIndex,
+      auto: true,
+    };
+  };
+
   const setPlayerIndex = (playerIndex: number | null) => {
     if (playerIndex === typeFilter.playerIndex) return;
+    if (autoActive && playerIndex !== null) {
+      onTypeFilterChange(autoFilterForPlayer(playerIndex));
+      return;
+    }
     onTypeFilterChange({
       types: autoActive ? [] : typeFilter.types,
       playerIndex,
@@ -79,13 +92,9 @@ const BoxFilters: React.FC<BoxFiltersProps> = ({
   const setAutoFilter = (enabled: boolean) => {
     const { playerIndex } = typeFilter;
     if (playerIndex === null) return;
-    if (!enabled) {
-      onTypeFilterChange({ types: [], playerIndex });
-      return;
-    }
-    const slugs = playerTypeSlugs.get(playerIndex) ?? new Set();
-    const missingTypes = ALL_TYPE_SLUGS.filter((slug) => !slugs.has(slug));
-    onTypeFilterChange({ types: missingTypes, playerIndex, auto: true });
+    onTypeFilterChange(
+      enabled ? autoFilterForPlayer(playerIndex) : { types: [], playerIndex },
+    );
   };
 
   return (

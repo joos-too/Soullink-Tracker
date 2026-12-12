@@ -43,7 +43,7 @@ describe("Box type filter", () => {
     await i18n.changeLanguage("en");
   });
 
-  it("turns off Auto on player changes and requires opting in again", async () => {
+  it("recomputes Auto when switching players and clears it only when choosing All", async () => {
     const user = userEvent.setup();
     const onChange = renderFilters();
     const auto = screen.getByRole("checkbox", { name: "Auto" });
@@ -58,22 +58,31 @@ describe("Box type filter", () => {
     await user.click(button("Red"));
     expect(auto).toBeChecked();
     await user.click(button("Blue"));
-    expect(auto).toBeEnabled();
-    expect(auto).not.toBeChecked();
-    expect(onChange).toHaveBeenLastCalledWith({ types: [], playerIndex: 1 });
-    expect(button("WATER")).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(auto);
-    expect(button("GRASS")).toHaveAttribute("aria-pressed", "true");
+    expect(auto).toBeChecked();
+    expect(onChange).toHaveBeenLastCalledWith({
+      types: expect.arrayContaining(["grass", "water"]),
+      playerIndex: 1,
+      auto: true,
+    });
     expect(button("FIRE")).toHaveAttribute("aria-pressed", "false");
+    expect(button("GRASS")).toHaveAttribute("aria-pressed", "true");
+
     await user.click(button("Green"));
-    expect(onChange).toHaveBeenLastCalledWith({ types: [], playerIndex: 2 });
-    expect(auto).not.toBeChecked();
-    await user.click(auto);
+    expect(auto).toBeChecked();
+    expect(onChange).toHaveBeenLastCalledWith({
+      types: expect.arrayContaining(["grass", "fire"]),
+      playerIndex: 2,
+      auto: true,
+    });
+    expect(button("WATER")).toHaveAttribute("aria-pressed", "false");
     await user.click(button("All"));
     expect(auto).toBeDisabled();
     expect(auto).not.toBeChecked();
     expect(onChange).toHaveBeenLastCalledWith({ types: [], playerIndex: null });
+    await user.click(button("Blue"));
+    expect(auto).toBeEnabled();
+    expect(auto).not.toBeChecked();
+    expect(onChange).toHaveBeenLastCalledWith({ types: [], playerIndex: 1 });
   });
 
   it("preserves manual and legacy selections across scopes", async () => {

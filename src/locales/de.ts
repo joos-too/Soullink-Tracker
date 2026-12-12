@@ -463,7 +463,7 @@ export const de = {
     hiddenLinksSection: "Versteckte Links",
     autoTypeFilter: "Auto",
     autoTypeFilterTooltip:
-      "Fehlende Typen im Team auswählen. Beim Spielerwechsel schaltet sich Auto aus.",
+      "Wählt die fehlenden Typen im Team des ausgewählten Spielers. Bei „Alle“ schaltet sich Auto aus.",
     autoTypeFilterSoloHint: "Wählt die Typen aus, die deinem Team fehlen.",
     autoTypeFilterDisabledTooltip:
       "Wähle zuerst einen Spieler aus, um den Auto-Filter zu nutzen",
