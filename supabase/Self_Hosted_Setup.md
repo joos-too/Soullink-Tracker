@@ -67,6 +67,20 @@ On first installation, finish both port edits before starting services. Return t
 
 When changing public URLs on an existing installation, update the stack's `.env` and run `sh run.sh recreate` during the agreed service window so containers receive the new values. Repeat the port checks and verify Auth links through the public proxy.
 
+## Check hosted Auth settings
+
+After recreating Auth, run this in the host stack directory. It prints only the three named settings from the running container. An unset variable is shown as `<unset>`.
+
+```bash
+docker compose exec auth sh -c '
+  printf "GOTRUE_MAILER_OTP_EXP=%s\n" "${GOTRUE_MAILER_OTP_EXP-<unset>}"
+  printf "GOTRUE_JWT_EXP=%s\n" "${GOTRUE_JWT_EXP-<unset>}"
+  printf "GOTRUE_PASSWORD_MIN_LENGTH=%s\n" "${GOTRUE_PASSWORD_MIN_LENGTH-<unset>}"
+'
+```
+
+A host `.env` value reaches Auth only when Compose maps it into the service environment. Check the JWT expiry against the stack’s `JWT_EXPIRY` mapping. The [Auth override](docker-compose.auth-settings.yml) sets the password minimum to `8` and leaves the mailer OTP expiry commented out. If OTP expiry is unset, consult the running Auth version’s default before stating a recovery-link lifetime. The local CLI’s `config.toml` applies only to local development.
+
 ## Optional hosted analytics
 
 To enable the logs overlay for this stack, allow capacity for Logflare and Vector, then run:

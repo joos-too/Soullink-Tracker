@@ -30,12 +30,11 @@
    sh run.sh start
    docker compose up -d --force-recreate auth
    docker compose ps
-   docker compose exec auth printenv GOTRUE_PASSWORD_MIN_LENGTH
    ```
 
-   Check the published addresses in `docker compose ps` against step 2. Open the configured API hostname over HTTPS and verify Studio access using the generated dashboard credentials. An unauthenticated request to `/auth/v1/` should reach Kong and return HTTP 401.
+   Check the published addresses in `docker compose ps` against step 2. Open the configured API hostname over HTTPS and verify Studio access using this stack’s `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`. An unauthenticated request to `/auth/v1/` should reach Kong and return HTTP 401.
 
-   Expect `8` from the password-length check. The override leaves `GOTRUE_MAILER_OTP_EXP` commented out. Check the running service before quoting a link lifetime. The local CLI's `config.toml` does not configure hosted Auth.
+   Run the [hosted Auth settings check](Self_Hosted_Setup.md#check-hosted-auth-settings) and verify the password minimum is `8`.
 
    Confirm the production relay's sender, authentication and TLS requirements with the operator. Verify delivery to a controlled external mailbox. Domain transfer, noreply and privacy mailboxes are tracked in #304. Keep Mailpit and its volume out of this stack.
 
@@ -46,7 +45,7 @@
    docker compose exec db psql -U postgres -d postgres -tAc "SELECT current_setting('app.environment', true);"
    ```
 
-   Continue only if the result is exactly `production`.
+   If setting the marker as `postgres` returns “permission denied”, check that the first command uses `supabase_admin`. Verify the result with a fresh `postgres` connection as shown. Continue only if the result is exactly `production`.
 
 5. **Configure the GitHub Environment** named `production`. Set these variables:
 

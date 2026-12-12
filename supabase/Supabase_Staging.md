@@ -32,12 +32,11 @@
    sh run.sh start
    docker compose up -d --force-recreate auth
    docker compose ps
-   docker compose exec auth printenv GOTRUE_PASSWORD_MIN_LENGTH
    ```
 
-   Check the published addresses in `docker compose ps` against step 2. Open the configured API hostname over HTTPS and verify Studio access using the generated dashboard credentials. An unauthenticated request to `/auth/v1/` should reach Kong and return HTTP 401.
+   Check the published addresses in `docker compose ps` against step 2. Open the configured API hostname over HTTPS and verify Studio access using this stack’s `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`. An unauthenticated request to `/auth/v1/` should reach Kong and return HTTP 401.
 
-   Expect `8` from the password-length check. The override leaves `GOTRUE_MAILER_OTP_EXP` commented out. Check the running service before quoting a link lifetime. The local CLI's `config.toml` does not configure hosted Auth.
+   Run the [hosted Auth settings check](Self_Hosted_Setup.md#check-hosted-auth-settings) and verify the password minimum is `8`.
 
    Verify Auth sees `mailpit` and `1025` with `docker compose exec auth printenv GOTRUE_SMTP_HOST GOTRUE_SMTP_PORT`. SMTP stays internal. Access the inbox through an SSH tunnel to the loopback UI port or the [staging Mailpit Nginx setup](Nginx_Setup.md#staging-mailpit-inbox) for shared, authenticated HTTPS access. Captured messages contain usable recovery links.
 
@@ -48,7 +47,7 @@
    docker compose exec db psql -U postgres -d postgres -tAc "SELECT current_setting('app.environment', true);"
    ```
 
-   Continue only if the result is exactly `staging`.
+   If setting the marker as `postgres` returns “permission denied”, check that the first command uses `supabase_admin`. Verify the result with a fresh `postgres` connection as shown. Continue only if the result is exactly `staging`.
 
 5. **Configure the GitHub Environment** named `staging`. Set these variables:
 
@@ -80,4 +79,10 @@
    docker compose up -d --force-recreate auth
    ```
 
-   Register a controlled test account, confirm it, sign in and request a password reset. Check the recipient, sender and branded message in Mailpit. Confirm the link uses the staging HTTPS API, redirects to the exact frontend `/reset`, and accepts a new password. Sign in again, open a test tracker and confirm an authorized edit persists after reload and reaches a second signed-in session through Realtime. [PR #326](https://github.com/joos-too/Soullink-Tracker/pull/326) proposes an additional email-change flow and overrides; this runbook covers confirmation and recovery.
+   Register and confirm a controlled staging account, then sign in. To test recovery:
+
+   1. Note the current Mailpit inbox and submit one password-reset request. Expect exactly one new recovery message matching that request. Check its recipient against the test account and its sender against the configured staging sender.
+   2. Inspect the action link in the branded message. Its origin must match the staging Supabase HTTPS origin. URL-decode the `redirect_to` query parameter and compare the full value with `https://<staging-frontend-host>/reset`, using the actual frontend host.
+   3. Follow the link. Verify the browser opens the staging frontend’s `/reset` page and that the form accepts a new password.
+
+   Sign in again, open a test tracker and confirm an authorized edit persists after reload and reaches a second signed-in session through Realtime. [PR #326](https://github.com/joos-too/Soullink-Tracker/pull/326) proposes an additional email-change flow and overrides; this runbook covers confirmation and recovery.
