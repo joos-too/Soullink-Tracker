@@ -38,7 +38,7 @@ npm run supabase:types
 
 After upgrading the Supabase CLI, run `npm run supabase:stop` followed by `npm run supabase:start` to recreate the service containers while keeping local data volumes. Running `supabase:start` against an already running project can leave older containers in place. A mismatched Realtime image can let saves succeed while lists stay stale until reload. If Realtime reports PostgreSQL error `42P10` while subscribing, compare the running container image with the local Realtime version reported by `npx supabase services`.
 
-Local Auth reads [config.toml](config.toml) and the [email templates](../public/auth-email-templates/) directly. After editing a template, run `npm run supabase:stop` and `npm run supabase:start`. Confirmation and recovery use German for Auth language metadata `de` and English otherwise.
+Local Auth reads [config.toml](config.toml) and the [email templates](../public/auth-email-templates/) directly. After editing a template, run `npm run supabase:stop` and `npm run supabase:start`. Confirmation, recovery and email-change messages use German for Auth language metadata `de` and English otherwise.
 
 ### Connect the frontend to local Supabase
 

@@ -69,17 +69,26 @@ When changing public URLs on an existing installation, update the stack's `.env`
 
 ## Check hosted Auth settings
 
-After recreating Auth, run this in the host stack directory. It prints only the three named settings from the running container. An unset variable is shown as `<unset>`.
+After recreating Auth, run this in the host stack directory. It prints only the four named settings from the running container. An unset variable is shown as `<unset>`.
 
 ```bash
 docker compose exec auth sh -c '
   printf "GOTRUE_MAILER_OTP_EXP=%s\n" "${GOTRUE_MAILER_OTP_EXP-<unset>}"
   printf "GOTRUE_JWT_EXP=%s\n" "${GOTRUE_JWT_EXP-<unset>}"
   printf "GOTRUE_PASSWORD_MIN_LENGTH=%s\n" "${GOTRUE_PASSWORD_MIN_LENGTH-<unset>}"
+  printf "GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED=%s\n" "${GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED-<unset>}"
 '
 ```
 
-A host `.env` value reaches Auth only when Compose maps it into the service environment. Check the JWT expiry against the stack’s `JWT_EXPIRY` mapping. The [Auth override](docker-compose.auth-settings.yml) sets the password minimum to `8` and leaves the mailer OTP expiry commented out. If OTP expiry is unset, consult the running Auth version’s default before stating a recovery-link lifetime. The local CLI’s `config.toml` applies only to local development.
+A host `.env` value reaches Auth only when Compose maps it into the service environment. Check the JWT expiry against the stack’s `JWT_EXPIRY` mapping (default `3600`). The [Auth override](docker-compose.auth-settings.yml) sets the password minimum to `8`, sets `GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED=false`, and leaves the mailer OTP expiry unset. This uses GoTrue's 24-hour default, matching the recovery-link lifetime displayed in Account Settings. New passwords must contain at least eight characters. Existing passwords remain valid. Email-change confirmation goes only to the new address and returns to the frontend `/account` route.
+
+The local CLI’s `config.toml` applies only to local development and sets `minimum_password_length = 8`, `double_confirm_changes = false` and `otp_expiry = 86400`. After updating the hosted Auth override, copy it beside the host Compose file and recreate Auth.
+
+## Hosted authentication email templates
+
+The [email template override](docker-compose.auth-email-templates.yml) loads the confirmation, recovery and email-change templates from `SITE_URL/auth-email-templates/`. Deploy the frontend first and ensure the Auth container can reach the public HTTPS frontend URL. The messages also load the app logo from this URL.
+
+The templates use German when `auth.users.raw_user_meta_data.language` is `de` and English otherwise. The frontend stores the selected language during signup and synchronizes it while authenticated. Recovery emails use the last synchronized language.
 
 ## Optional hosted analytics
 

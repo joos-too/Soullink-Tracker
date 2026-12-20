@@ -4,13 +4,13 @@
 
    **Cutover checkpoint.** [#304](https://github.com/joos-too/Soullink-Tracker/issues/304) tracks the move to Jan's Hetzner server. Agree on operator access, downtime, write freeze, DNS switch, rollback owner and decision point. Take a production backup and prove it restores into an isolated target, including Auth users, tracker data and migration history. Record the recovery procedure and reconcile source and restored data before routing traffic. The release workflow performs neither the copy nor the restore.
 
-2. **Prepare the host stack.** Follow [Install the host stack](Self_Hosted_Setup.md#install-the-host-stack). In the generated Supabase project directory, keep the generated secrets private. Set the following in the stack's `.env`, substituting the actual production values. Allow the exact frontend recovery URL in Auth.
+2. **Prepare the host stack.** Follow [Install the host stack](Self_Hosted_Setup.md#install-the-host-stack). In the generated Supabase project directory, keep the generated secrets private. Set the following in the stack's `.env`, substituting the actual production values. Allow the exact frontend recovery and account URLs in Auth.
 
    ```dotenv
    SUPABASE_PUBLIC_URL=https://<api-host>
    API_EXTERNAL_URL=https://<api-host>/auth/v1
    SITE_URL=https://<frontend-host>
-   ADDITIONAL_REDIRECT_URLS=https://<frontend-host>/reset
+   ADDITIONAL_REDIRECT_URLS=https://<frontend-host>/reset,https://<frontend-host>/account
    ENABLE_EMAIL_AUTOCONFIRM=false
    SMTP_ADMIN_EMAIL=<verified-sender-address>
    SMTP_HOST=<production-smtp-host>
@@ -34,7 +34,7 @@
 
    Check the published addresses in `docker compose ps` against step 2. Open the configured API hostname over HTTPS and verify Studio access using this stack’s `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`. An unauthenticated request to `/auth/v1/` should reach Kong and return HTTP 401.
 
-   Run the [hosted Auth settings check](Self_Hosted_Setup.md#check-hosted-auth-settings) and verify the password minimum is `8`.
+   Run the [hosted Auth settings check](Self_Hosted_Setup.md#check-hosted-auth-settings) and verify the password minimum is `8` and secure email change is `false`.
 
    Confirm the production relay's sender, authentication and TLS requirements with the operator. Verify delivery to a controlled external mailbox. Domain transfer, noreply and privacy mailboxes are tracked in #304. Keep Mailpit and its volume out of this stack.
 
@@ -68,13 +68,13 @@
 
    The workflow builds tag `latest` first. On the normal [migration path](../.github/actions/deploy-supabase-migrations/action.yml), it verifies the marker and history, runs a dry run, applies pending [migrations](migrations/) and verifies exact history. A database failure stops frontend rollout. On success the [frontend action](../.github/actions/deploy-docker-compose/action.yml) transfers Compose, writes the frontend directory's `.env`, validates, pulls and starts project `production`. Keep the Supabase stack's secret `.env` in its own directory.
 
-7. **Enable the hosted templates and verify end to end.** After the frontend is serving [confirmation and recovery HTML](../public/auth-email-templates/), verify both files under `SITE_URL/auth-email-templates/` are reachable from Auth. Copy [auth-email-templates](docker-compose.auth-email-templates.yml) beside the host Compose file, then run:
+7. **Enable the hosted templates and verify end to end.** After the frontend is serving [confirmation, recovery and email-change HTML](../public/auth-email-templates/), verify all three files under `SITE_URL/auth-email-templates/` are reachable from Auth. Copy [auth-email-templates](docker-compose.auth-email-templates.yml) beside the host Compose file, then run:
 
    ```bash
    sh run.sh config add auth-email-templates
    docker compose up -d --force-recreate auth
    ```
 
-   Register a controlled test account, confirm it, sign in and request a password reset. Check the recipient, sender and branded message in the recipient mailbox. Confirm the link uses the production HTTPS API, redirects to the exact frontend `/reset`, and accepts a new password. Sign in again, open a test tracker and confirm an authorized edit persists after reload and reaches a second signed-in session through Realtime. [PR #326](https://github.com/joos-too/Soullink-Tracker/pull/326) proposes an additional email-change flow and overrides; this runbook covers confirmation and recovery.
+   The [hosted template settings](Self_Hosted_Setup.md#hosted-authentication-email-templates) describe template URLs and language selection. Register a controlled test account, confirm it, sign in and request a password reset. Check the recipient, sender and branded message in the recipient mailbox. Confirm the link uses the production HTTPS API, redirects to the exact frontend `/reset`, and accepts a new password. Sign in again and request an email change in Account Settings. Verify that only the new address receives a confirmation message, the link returns to the exact frontend `/account` URL, and Account Settings displays the new email after confirmation. Open a test tracker and confirm an authorized edit persists after reload and reaches a second signed-in session through Realtime.
 
 8. **Record cutover acceptance.** After the move, record verified host and DNS ownership, actual access, data reconciliation, confirmation of HTTPS, mail and Realtime, backup schedule and restore evidence, log retention/deletion, privacy documentation, status page and Discord notification ownership. Leave unresolved items open in [#304](https://github.com/joos-too/Soullink-Tracker/issues/304) and finalize [#306](https://github.com/joos-too/Soullink-Tracker/issues/306) with the verified setup.

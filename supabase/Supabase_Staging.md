@@ -4,13 +4,13 @@
 
    The future staging host and domain are open decisions in [#304](https://github.com/joos-too/Soullink-Tracker/issues/304). Confirm the current target with the operator.
 
-2. **Prepare the host stack.** Follow [Install the host stack](Self_Hosted_Setup.md#install-the-host-stack). In the generated Supabase project directory, keep the generated secrets private. Set the following in the stack's `.env`, substituting the actual staging values. Allow the exact frontend recovery URL in Auth.
+2. **Prepare the host stack.** Follow [Install the host stack](Self_Hosted_Setup.md#install-the-host-stack). In the generated Supabase project directory, keep the generated secrets private. Set the following in the stack's `.env`, substituting the actual staging values. Allow the exact frontend recovery and account URLs in Auth.
 
    ```dotenv
    SUPABASE_PUBLIC_URL=https://<api-host>
    API_EXTERNAL_URL=https://<api-host>/auth/v1
    SITE_URL=https://<frontend-host>
-   ADDITIONAL_REDIRECT_URLS=https://<frontend-host>/reset
+   ADDITIONAL_REDIRECT_URLS=https://<frontend-host>/reset,https://<frontend-host>/account
    ENABLE_EMAIL_AUTOCONFIRM=false
    SMTP_ADMIN_EMAIL=staging@soullink-tracker.invalid
    SMTP_HOST=mailpit
@@ -36,7 +36,7 @@
 
    Check the published addresses in `docker compose ps` against step 2. Open the configured API hostname over HTTPS and verify Studio access using this stack’s `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`. An unauthenticated request to `/auth/v1/` should reach Kong and return HTTP 401.
 
-   Run the [hosted Auth settings check](Self_Hosted_Setup.md#check-hosted-auth-settings) and verify the password minimum is `8`.
+   Run the [hosted Auth settings check](Self_Hosted_Setup.md#check-hosted-auth-settings) and verify the password minimum is `8` and secure email change is `false`.
 
    Verify Auth sees `mailpit` and `1025` with `docker compose exec auth printenv GOTRUE_SMTP_HOST GOTRUE_SMTP_PORT`. SMTP stays internal. Access the inbox through an SSH tunnel to the loopback UI port or the [staging Mailpit Nginx setup](Nginx_Setup.md#staging-mailpit-inbox) for shared, authenticated HTTPS access. Captured messages contain usable recovery links.
 
@@ -72,17 +72,17 @@
 
    The workflow builds tag `staging` first. On the normal [migration path](../.github/actions/deploy-supabase-migrations/action.yml), it verifies the marker and history, runs a dry run, applies pending [migrations](migrations/) and verifies exact history. A database failure stops frontend rollout. On success the [frontend action](../.github/actions/deploy-docker-compose/action.yml) transfers Compose, writes the frontend directory's `.env`, validates, pulls and starts project `staging`. Keep the Supabase stack's secret `.env` in its own directory.
 
-7. **Enable the hosted templates and verify end to end.** After the frontend is serving [confirmation and recovery HTML](../public/auth-email-templates/), verify both files under `SITE_URL/auth-email-templates/` are reachable from Auth. Copy [auth-email-templates](docker-compose.auth-email-templates.yml) beside the host Compose file, then run:
+7. **Enable the hosted templates and verify end to end.** After the frontend is serving [confirmation, recovery and email-change HTML](../public/auth-email-templates/), verify all three files under `SITE_URL/auth-email-templates/` are reachable from Auth. Copy [auth-email-templates](docker-compose.auth-email-templates.yml) beside the host Compose file, then run:
 
    ```bash
    sh run.sh config add auth-email-templates
    docker compose up -d --force-recreate auth
    ```
 
-   Register and confirm a controlled staging account, then sign in. To test recovery:
+   The [hosted template settings](Self_Hosted_Setup.md#hosted-authentication-email-templates) describe template URLs and language selection. Register and confirm a controlled staging account, then sign in. To test recovery:
 
    1. Note the current Mailpit inbox and submit one password-reset request. Expect exactly one new recovery message matching that request. Check its recipient against the test account and its sender against the configured staging sender.
    2. Inspect the action link in the branded message. Its origin must match the staging Supabase HTTPS origin. URL-decode the `redirect_to` query parameter and compare the full value with `https://<staging-frontend-host>/reset`, using the actual frontend host.
    3. Follow the link. Verify the browser opens the staging frontend’s `/reset` page and that the form accepts a new password.
 
-   Sign in again, open a test tracker and confirm an authorized edit persists after reload and reaches a second signed-in session through Realtime. [PR #326](https://github.com/joos-too/Soullink-Tracker/pull/326) proposes an additional email-change flow and overrides; this runbook covers confirmation and recovery.
+   Sign in again and request an email change in Account Settings. Verify that only the new address receives a confirmation message, the link returns to the exact frontend `/account` URL, and Account Settings displays the new email after confirmation. Open a test tracker and confirm an authorized edit persists after reload and reaches a second signed-in session through Realtime.
