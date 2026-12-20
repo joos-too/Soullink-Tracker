@@ -65,6 +65,8 @@ Update the Handbook for any major changes.
 
 ## Environment Notes
 
+- Production deploys from published stable releases. See [release validation and operations](docs/production-operations.md).
+- Same-version production transfers use `scripts/supabase/export-production.sh`, `import-production.sh` and `verify-production-copy.sh` on the respective Docker Compose hosts. Follow the offline cutover procedure in the operations document. The scripts require matching schema/service manifests and migration ledgers, a distinct empty target, and a checksum-verified owner-only transfer archive. Application and Auth rows are restored in one transaction with pre-commit verification. Storage, unsupported Auth features and newly owned sequences require a separately rehearsed scope expansion. The disposable PostgreSQL integration test runs with `bash scripts/supabase/tests/production-copy.integration.sh` and complements a full Supabase rehearsal.
 - Local development is expected to use the local Supabase stack.
 - Copy `.env.example` to `.env` for local work.
 - Production builds require `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.

@@ -32,7 +32,7 @@ The local database is initialized from the migrations and seed data in
 
 ## 🏗 Production Deployment
 
-Staging and production are deployed through the branch-specific GitHub Actions
+Staging and production are deployed through the staging branch and published stable release
 workflows. Environment variables, database migration safeguards, and deployment
 requirements are documented in
 [`supabase/README.md`](supabase/README.md#automated-hosted-deployments).
