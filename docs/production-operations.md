@@ -37,13 +37,79 @@ Both maintainers jointly own the cutover and the decision to proceed or roll bac
    Stop if there is schema drift, missing migration history or a managed-component mismatch. Reconcile or port the differences and repeat the comparison. If the repository cannot reproduce the source, rehearse a separate restore of vetted roles, schema, data and migration history on a fresh target. Account for service-owned objects and verify the resulting ledger exactly once before choosing that route.
 
 2. **Prepare routing and identity.** Record old DNS values and TTL, lower TTL at least one old TTL ahead, provision target certificates, verify canonical app/API names, proxy routes and frontend build variables. Securely provision JWT signing/verification material, API keys, Auth site/redirect allowlists, OAuth callback registrations, SMTP credentials and templates separately. Users may sign in again after the switch. Rehearse a fresh login with the existing identity and verify access to its trackers. Keep service credentials server-side. Test confirmation and recovery using synthetic accounts and a mail sink. Inspect actual link host, HTTPS scheme, redirect destination and sender, including rejection of an unapproved redirect. Verify sender domain SPF/DKIM/DMARC and TLS with controlled mailboxes before enabling delivery. Never send rehearsal mail to copied addresses.
-3. **Freeze and capture.** Put the app in maintenance mode, stop workers, cron, mail and hooks, fence direct API, Auth, Storage and database writers, drain active transactions and verify no writes advance during observation. Old tabs and direct API clients bypass a frontend-only freeze. Record UTC freeze time, source identity, migration versions and baseline counts/checksums. Recheck source identity and history against the rehearsal manifest. Retain a separate verified, encrypted recovery backup. For the transfer, take a consistent logical **data-only** export of the required application and Auth rows using the table and dependency inventory verified for these service versions. Preserve user UUIDs, identities and password hashes. Exclude existing sessions, refresh tokens and service bootstrap history. Store the encrypted export off-host with its checksums and keep the protected configuration/key inventory separate.
+3. **Freeze and capture.** Put the app in maintenance mode, stop workers, cron, mail and hooks, fence direct API, Auth, Storage and database writers, drain active transactions and verify no writes advance during observation. Old tabs and direct API clients bypass a frontend-only freeze. Record UTC freeze time, source identity, migration versions and baseline counts/checksums. Recheck source identity and history against the rehearsal manifest. Retain a separate verified, encrypted recovery backup. For the transfer, take a consistent logical **data-only** export of the required application and Auth rows using the table and dependency inventory verified for these service versions. Preserve user UUIDs, identities and password hashes. Exclude existing sessions, refresh tokens and service bootstrap history. Transfer the access-restricted archive over SSH, record its checksum separately, and remove temporary transfer copies after sign-off. Keep the protected configuration/key inventory separate.
 4. **Import Auth before application data.** Verify the target identity, `app.environment` marker, matching ledger and expected starting rows before loading. Keep ingress, mail, hooks and workers disabled. Load through one target connection in a single transaction with psql’s `ON_ERROR_STOP` enabled. Load Auth rows in dependency order, then profiles and remaining application rows. The profile key references `auth.users.id`, and inserting an Auth user fires a trigger that creates a profile. Rehearse how to reconcile those generated profiles with the source profiles, preserving their values and avoiding duplicate inserts.
 
    Keep triggers active by default. Only if necessary and proven on an isolated fixture, use a controlled transaction-local trigger bypass for the affected import statements. Restore normal trigger behavior before running the checks and committing. Re-enabling triggers does not validate earlier writes. Explicitly assert the relationships and trigger-maintained invariants for every affected table, including missing or duplicate profiles and orphan memberships. Compare sequence state to the source and confirm future allocations cannot collide with imported IDs. Make a failed assertion abort the import and verify the target before retrying, including sequence state. If inventory finds any Storage objects, pause for the maintainers to expand the scope and rehearse copying bucket/object metadata and matching bytes under the same freeze. Verify keys, lengths and content hashes and read through the Storage API. A SQL dump alone misses object bytes.
 
 5. **Sign off before switching.** Compare counts and deterministic ordered checksums per table, sequence high-water marks, FK orphans, UUID joins across users/profiles/members, trackers, JSON state revisions and rulesets. Verify publications and replica identity, then exercise two synthetic clients for Realtime updates, owner/editor writes, public reads and denied guest writes in rehearsal. Test existing synthetic login, recovery, links and RLS. Test object access if the scope expands. Verify the same-version cutover with the matching app revision and migration preflight. Apply newer migrations only in a subsequent normal release workflow after that validation. Skip seeds and resets. Stop on any unexplained difference, restore error or exceeded outage budget.
 6. **Switch one writer.** Keep the old database fenced. Switch proxy/DNS and frontend API configuration, check TLS, stale DNS clients, Auth callbacks and read-only probes through the public route. Before opening writes, revert routing and reopen the source if a gate fails. Record the instant target writes open. From the first accepted write, switching back to the stale source loses data. Freeze again, preserve both systems, quantify and reconcile the delta (including Auth and objects) and obtain owner sign-off, or fix forward. Monitor errors, email, subscriptions and write success through TTL expiry. Keep the encrypted rollback copy and fenced source for an approved period, then retire with recorded authorization.
+
+### Execute the same-version data transfer
+
+The three scripts in `scripts/supabase/` run on the respective Linux hosts using Bash, Docker Compose, GNU tar and coreutils. They run PostgreSQL tools inside the existing `db` container via its local socket as `supabase_admin`. The database ports remain private. The `auth` container may be stopped during the freeze but must still exist so its image can be checked. Run the scripts using a trusted operator account with Docker access. Use the same repository migration revision and the same script revision on both hosts.
+
+#### Prepare and rehearse
+
+1. Run `bash scripts/supabase/tests/production-copy.integration.sh` from the repository root on a Docker-enabled machine. It creates two disposable PostgreSQL 17 Compose projects, applies the real application migrations and synthetic seed, and checks export, restore, rollback, schema drift, target identity, archive integrity, consent history, session exclusion and repeat-import rejection. The fixture models the required Auth tables. Separately rehearse with the actual matching Supabase and Auth images, checking sign-in and the other functional gates above.
+2. Record both cluster system identifiers on their respective hosts and keep the two values independently in the change record. They must be different. The scripts also require the database name `postgres` and the matching `app.environment` marker (`staging` for a disposable rehearsal or `production` for the real cutover).
+
+   ```bash
+   cd /path/to/supabase-project
+   docker compose exec -T db psql -X -U supabase_admin -d postgres \
+     -c "select current_setting('app.environment', true), system_identifier from pg_control_system();"
+   ```
+
+3. Bootstrap the empty target with the same applied migrations, using `supabase db push --dry-run` followed by `supabase db push` against its verified connection, without `--include-seed`. Set the environment marker as documented in [Supabase_Setup.md](../supabase/Supabase_Setup.md). The repository's migration filenames must match the complete database ledger on both hosts. If the deployed database is behind the current repository, place the reviewed transfer scripts alongside the migration files of the matching revision. The scripts require the current canonical tracker state and consent-trigger schema.
+4. Take the separate recovery backup, fence all source and target writers and disable mail, workers, jobs and hooks. Keep the target inaccessible to users throughout import and verification. The scripts validate the data at the database boundary, but operators enforce the maintenance window and verify service settings, network fencing and all custom schemas and integrations outside `auth`, `public`, `private` and `storage`.
+
+#### On the old server (Felix)
+
+Run the export from the repository checkout. Substitute the absolute Supabase Compose directory and the previously recorded source system identifier.
+
+```bash
+umask 077
+mkdir -p "$HOME/soullink-transfer"
+chmod 700 "$HOME/soullink-transfer"
+SOURCE_ID='<recorded-source-system-identifier>'
+ARCHIVE="$HOME/soullink-transfer/transfer.tar"
+
+bash scripts/supabase/export-production.sh \
+  /path/to/supabase-project production "$SOURCE_ID" "$ARCHIVE"
+```
+
+The script writes a private TAR archive containing a custom-format data-only PostgreSQL dump, the source identity, schema and service compatibility information, migration history, and ordered row counts and SHA-256 fingerprints of the seven transferred tables. It checks the source again after the dump. It refuses to overwrite an existing archive, export an unexpected environment or proceed if it detects unsupported data (including Storage buckets/objects and MFA factors). Existing session, refresh-token, flow and Auth audit data are intentionally outside the import scope. The current transferred tables have no owned sequences. The script stops if that changes.
+
+Record the archive SHA-256 printed by the script in the change record. The archive contains personal data and password hashes in plaintext and is protected by owner-only permissions. Transfer via SSH to Jan's account and keep the archive outside the repository and public web directories. For example, Jan can first create a mode-700 transfer directory on the new host, then Felix can send the file:
+
+```bash
+scp -p "$ARCHIVE" jan@new-host:~/soullink-transfer/transfer.tar
+```
+
+Share the recorded checksum independently through the change record. Keep the frozen source and the separate recovery backup available.
+
+#### On the new server (Jan)
+
+Use the independently recorded target identifier and source archive SHA-256. The script checks the archive's file permissions, checksum, expected contents, source identity, environment, compatible Auth image, Postgres/extension versions, database schema, role/grant definitions and migration ledger. The target must have no application, Auth user or session rows and no Storage objects. Import occurs in a single transaction with foreign keys, tracker triggers and deferred constraints active. It replaces only the placeholder profiles created by the Auth insert trigger and briefly disables the profile consent timestamp trigger so the original timestamps survive. It recomputes data fingerprints inside the transaction, before commit.
+
+```bash
+TARGET_ID='<recorded-target-system-identifier>'
+SOURCE_SHA256='<recorded-source-archive-sha256>'
+ARCHIVE="$HOME/soullink-transfer/transfer.tar"
+chmod 600 "$ARCHIVE"
+
+bash scripts/supabase/import-production.sh \
+  /path/to/supabase-project production "$TARGET_ID" "$ARCHIVE" "$SOURCE_SHA256"
+
+bash scripts/supabase/verify-production-copy.sh \
+  /path/to/supabase-project production "$TARGET_ID" "$ARCHIVE" "$SOURCE_SHA256"
+```
+
+Both commands must succeed before opening traffic. The verifier checks the committed table counts, content fingerprints, Auth/profile relationships, tracker ownership and state invariants again. It reports aggregate row counts only. It must run while the target remains fenced because legitimate changes after cutover will differ from the source snapshot.
+
+If the import fails, leave both servers fenced and check the target before any retry. A SQL failure aborts the transaction, while losing the connection at commit may leave its result uncertain. Re-run the verifier to determine whether the complete import committed. If the target is empty, diagnose the failure and retry only after correcting it. The import refuses to overwrite existing rows. Record the failure and repeat the isolated rehearsal if the source or target schema needs reconciliation. Keep the transfer file available until cutover and recovery sign-off, then remove the plaintext copies on both hosts.
+
+Complete the sign-off and routing procedure above. The scripts do not switch DNS, change production service settings, transfer Storage object bytes or perform application-level login and access tests. Users sign in afresh after cutover.
 
 ## Backup and recovery decisions
 
