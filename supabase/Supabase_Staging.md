@@ -60,11 +60,35 @@
    VITE_SUPABASE_ANON_KEY=<public-anon-or-publishable-key>
    ```
 
-   Store `SSH_HOST`, `SSH_USERNAME`, `SSH_PRIVATE_KEY`, an independently verified `SSH_KNOWN_HOSTS` entry and `SUPABASE_MIGRATION_DB_URL` as environment secrets. For a Supavisor session connection use the following URL with an RFC 3986-encoded password and the stack's exact `POOLER_TENANT_ID`. Port 55432 belongs to the runner's encrypted SSH tunnel. Only the two public Vite values enter the frontend build.
+   Store `SSH_HOST`, `SSH_USERNAME`, `SSH_PRIVATE_KEY`, an independently verified `SSH_KNOWN_HOSTS` entry and `SUPABASE_MIGRATION_DB_URL` as environment secrets.
+
+   To obtain `SSH_KNOWN_HOSTS`, open the staging server's provider console or an existing trusted SSH session and run the following command on the server. Replace `<ssh-host>` with the exact hostname or IP address from `SSH_HOST`.
+
+   ```bash
+   awk '{print "<ssh-host>", $1, $2}' /etc/ssh/ssh_host_ed25519_key.pub
+   ```
+
+   Copy the entire output line (`<ssh-host> ssh-ed25519 AAAA...`) into the `SSH_KNOWN_HOSTS` environment secret. This also avoids the [Windows OpenSSH ssh-keyscan key exchange bug](https://github.com/PowerShell/Win32-OpenSSH/issues/2140) without changing the server's SSH configuration.
+
+   To obtain `SUPABASE_MIGRATION_DB_URL`, run the following command in the staging Supabase stack directory on the server, using a private terminal to view the generated credentials.
+
+   ```bash
+   grep -E '^(POSTGRES_PASSWORD|POOLER_TENANT_ID)=' .env
+   ```
+
+   Encode the `POSTGRES_PASSWORD` value according to RFC 3986. If Python 3 is available, this command prompts for the password without echoing the input and prints the encoded value.
+
+   ```bash
+   python3 -c 'from urllib.parse import quote; from getpass import getpass; print(quote(getpass("Password: "), safe=""))'
+   ```
+
+   Replace `<encoded-password>` with the encoded output and `<tenant>` with the stack's exact `POOLER_TENANT_ID`. The default `your-tenant-id` is valid for a single-tenant stack and can be retained if already configured.
 
    ```text
    postgresql://postgres:<encoded-password>@127.0.0.1:55432/postgres?sslmode=disable&options=reference%3D<tenant>
    ```
+
+   Save the complete URL as the `SUPABASE_MIGRATION_DB_URL` environment secret. Set the `SUPABASE_DB_REMOTE_PORT` environment variable to the host-side Supavisor session port (typically `5432`). Keep `127.0.0.1:55432` in the URL because the deployment workflow creates the encrypted SSH tunnel to that session port. Only the two public Vite values enter the frontend build.
 
 6. <a id="deploy-the-release"></a>**Deploy the release.** The [staging workflow](../.github/workflows/deploy-staging.yml) runs on pushes to `staging` or manually from a selected branch. Pushes and the manual default (`reset_database=false`) preserve data and apply pending migrations.
 
