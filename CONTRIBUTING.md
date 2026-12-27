@@ -30,12 +30,9 @@ npm run dev
 The local database is initialized from the migrations and seed data in
 `supabase/`.
 
-## 🏗 Production Deployment
+## Hosted deployment
 
-Staging and production are deployed through the staging branch and published stable release
-workflows. Environment variables, database migration safeguards, and deployment
-requirements are documented in
-[`supabase/README.md`](supabase/README.md#automated-hosted-deployments).
+Staging deploys from the `staging` branch or by manual dispatch. Production deploys when a stable GitHub Release is published for a commit reachable from `master`. Follow the [staging runbook](supabase/Supabase_Staging.md) or [production runbook](supabase/Supabase_Production.md) for setup and deployment.
 
 ## 📦 Available Commands
 

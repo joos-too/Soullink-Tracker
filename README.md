@@ -93,6 +93,8 @@ Planned for the future:
 | **Build**    | Vite                                 |
 | **Data**     | PokéAPI · PokéWiki                   |
 
+Hosted deployments: [Supabase setup](supabase/Supabase_Setup.md).
+
 ## 🤝 Contributing
 
 Contributions are welcome! Check out the **[Contributing Guide](https://github.com/joos-too/soullink-tracker?tab=contributing-ov-file)** for everything you need - local
