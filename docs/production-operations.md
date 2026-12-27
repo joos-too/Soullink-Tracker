@@ -52,6 +52,9 @@ The three scripts in `scripts/supabase/` run on the respective Linux hosts using
 #### Prepare and rehearse
 
 1. Run `bash scripts/supabase/tests/production-copy.integration.sh` from the repository root on a Docker-enabled machine. It creates two disposable PostgreSQL 17 Compose projects, applies the real application migrations and synthetic seed, and checks export, restore, rollback, schema drift, target identity, archive integrity, consent history, session exclusion and repeat-import rejection. The fixture models the required Auth tables. Separately rehearse with the actual matching Supabase and Auth images, checking sign-in and the other functional gates above.
+
+   For full coverage, run the integration test on Linux with a filesystem that supports POSIX permissions. In Git Bash on Windows, the test reports a skip for the archive mode rejection case if `chmod 644` cannot expose group or other permissions, then continues with the remaining cases.
+
 2. Record both cluster system identifiers on their respective hosts and keep the two values independently in the change record. They must be different. The scripts also require the database name `postgres` and the matching `app.environment` marker (`staging` for a disposable rehearsal or `production` for the real cutover).
 
    ```bash
@@ -106,6 +109,8 @@ bash scripts/supabase/verify-production-copy.sh \
 ```
 
 Both commands must succeed before opening traffic. The verifier checks the committed table counts, content fingerprints, Auth/profile relationships, tracker ownership and state invariants again. It reports aggregate row counts only. It must run while the target remains fenced because legitimate changes after cutover will differ from the source snapshot.
+
+To explicitly proceed past a compatibility mismatch, append `--warn-compatibility` after the checksum on both the import and verification commands. Each command prints a warning when the manifests differ. Archive validation, target identity, the repository migration ledger, scope checks, and data fingerprints remain enforced. Rehearse any version mismatch on an isolated target before using this option for a cutover.
 
 If the import fails, leave both servers fenced and check the target before any retry. A SQL failure aborts the transaction, while losing the connection at commit may leave its result uncertain. Re-run the verifier to determine whether the complete import committed. If the target is empty, diagnose the failure and retry only after correcting it. The import refuses to overwrite existing rows. Record the failure and repeat the isolated rehearsal if the source or target schema needs reconciliation. Keep the transfer file available until cutover and recovery sign-off, then remove the plaintext copies on both hosts.
 

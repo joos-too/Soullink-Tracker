@@ -131,7 +131,7 @@ SQL
 check_scope() { scope_assertions "$1" | sql -q; }
 
 open_bundle() {
-  local archive=$1 expected_hash=$2 entry mode
+  local archive=$1 expected_hash=$2 compatibility_flag=${3:-} entry mode
   [[ $expected_hash =~ ^[0-9a-f]{64}$ ]] || die 'Expected the independently recorded SHA-256 of the archive.'
   [[ -f $archive && ! -L $archive ]] || die 'Expected a regular archive file.'
   mode=$(stat -c '%a' -- "$archive")
@@ -150,5 +150,11 @@ open_bundle() {
   [[ $source_system_id != "$system_id" ]] || die 'Source and target must be different PostgreSQL clusters.'
   validate_manifest
   compatibility_manifest > "$work/current-compatibility"
-  cmp -s "$work/compatibility" "$work/current-compatibility" || die 'Schema, service versions or migration history differ.'
+  cmp -s "$work/compatibility" "$work/current-compatibility" || {
+    if [[ $? == 1 && $compatibility_flag == --warn-compatibility ]]; then
+      printf '%s\n' 'WARNING: Schema, service versions or migration history differ. Continuing with --warn-compatibility.' >&2
+    else
+      die 'Schema, service versions or migration history differ.'
+    fi
+  }
 }

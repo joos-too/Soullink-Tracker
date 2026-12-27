@@ -94,9 +94,16 @@ bash "$scripts/export-production.sh" "${export_args[@]}"
 checksum=$(sha256sum "$archive" | cut -d ' ' -f 1)
 expect_failure 'Output already exists' bash "$scripts/export-production.sh" "${export_args[@]}"
 expect_failure 'Archive checksum mismatch' bash "$scripts/import-production.sh" "${import_args[@]}" "$(printf '%064d' 0)"
+expect_failure 'Archive checksum mismatch' bash "$scripts/import-production.sh" "${import_args[@]}" "$(printf '%064d' 0)" --warn-compatibility
 expect_failure 'Source and target must be different' bash "$scripts/import-production.sh" "$fixture/source" staging "$source_id" "$archive" "$checksum"
 chmod 644 "$archive"
-expect_failure 'Archive must be accessible only to its owner' bash "$scripts/import-production.sh" "${import_args[@]}" "$checksum"
+archive_mode=$(stat -c '%a' -- "$archive")
+# Git Bash can report success from chmod without changing the POSIX mode bits.
+if (( (8#$archive_mode & 077) != 0 )); then
+  expect_failure 'Archive must be accessible only to its owner' bash "$scripts/import-production.sh" "${import_args[@]}" "$checksum"
+else
+  echo 'Skipping archive mode rejection test because chmod 644 did not expose group or other permissions.' >&2
+fi
 chmod 600 "$archive"
 query target "alter table public.profiles add column schema_drift text" >/dev/null
 expect_failure 'Schema, service versions or migration history differ' bash "$scripts/import-production.sh" "${import_args[@]}" "$checksum"
@@ -111,10 +118,14 @@ sed -i 's/^auth.users|[0-9]*|/auth.users|999|/' "$fixture/broken/data-manifest"
 broken="$fixture/broken.tar"
 tar -C "$fixture/broken" -cf "$broken" compatibility data-manifest source-id transfer.dump
 broken_checksum=$(sha256sum "$broken" | cut -d ' ' -f 1)
-expect_failure 'Data manifest mismatch: auth.users' bash "$scripts/import-production.sh" "$fixture/target" staging "$target_id" "$broken" "$broken_checksum"
+query target 'create role copy_test_manifest_drift nologin' >/dev/null
+expect_failure 'Data manifest mismatch: auth.users' bash "$scripts/import-production.sh" "$fixture/target" staging "$target_id" "$broken" "$broken_checksum" --warn-compatibility
 assert_empty
 
-bash "$scripts/import-production.sh" "${import_args[@]}" "$checksum"
+bash "$scripts/import-production.sh" "${import_args[@]}" "$checksum" --warn-compatibility
+expect_failure 'Schema, service versions or migration history differ' bash "$scripts/verify-production-copy.sh" "${import_args[@]}" "$checksum"
+bash "$scripts/verify-production-copy.sh" "${import_args[@]}" "$checksum" --warn-compatibility
+query target 'drop role copy_test_manifest_drift' >/dev/null
 bash "$scripts/verify-production-copy.sh" "${import_args[@]}" "$checksum"
 [[ $(query target 'select count(*) from auth.sessions') == 0 ]]
 [[ $(query target 'select count(*) from auth.refresh_tokens') == 0 ]]
