@@ -240,20 +240,47 @@ class Maintenance:
                 "Invalid Logflare table allowlist")
         row_limit = self.limit("max_log_rows")
         byte_limit = self.limit("max_log_bytes")
-        audit_condition = f"created_at < '{cutoff.isoformat()}'::timestamptz"
-        targets = [("postgres", [("auth.audit_log_entries", audit_condition, "created_at")])]
+        cutoff = cutoff.astimezone(timezone.utc)
+        audit = ("auth.audit_log_entries", "created_at", "timestamptz",
+                 f"'{cutoff.isoformat()}'::timestamptz", "created_at")
+        targets = [("postgres", [audit])]
         if tables:
             database = self.config["logflare_database"]
             require(database in ("postgres", "_supabase"), "Unexpected Logflare database")
-            microseconds = int(cutoff.timestamp()) * 1_000_000
-            logs = [(f'_analytics."{table.split(".")[1]}"', f'"timestamp" < {microseconds}', '"timestamp"')
-                    for table in tables]
+            logs = self.logflare_targets(database, tables, cutoff)
             if database == "postgres":
                 targets[0][1].extend(logs)
             else:
                 targets.append((database, logs))
         for database, logs in targets:
             self.expire_log_database(database, logs, row_limit, byte_limit, apply)
+
+    def logflare_targets(self, database, tables, cutoff):
+        relations = [f'_analytics."{table.split(".")[1]}"' for table in tables]
+        names = ", ".join(f"'{relation}'" for relation in relations)
+        column_types = json.loads(self.sql(f"""
+            SELECT json_object_agg(target.name, format_type(column_type.atttypid, NULL))
+            FROM unnest(ARRAY[{names}]) AS target(name)
+            LEFT JOIN pg_attribute column_type
+              ON column_type.attrelid = to_regclass(target.name)
+             AND column_type.attname = 'timestamp' AND NOT column_type.attisdropped;
+        """, database))
+        # Logflare 1.56 stores UTC wall-clock time after converting Unix microseconds.
+        micros = (cutoff - datetime(1970, 1, 1, tzinfo=timezone.utc)) // timedelta(microseconds=1)
+        formats = {
+            "bigint": (f"{micros}::bigint", 'to_timestamp("timestamp" / 1000000.0)'),
+            "timestamp without time zone": (
+                f"'{cutoff.replace(tzinfo=None).isoformat()}'::timestamp",
+                '"timestamp" AT TIME ZONE \'UTC\'',
+            ),
+        }
+        targets = []
+        for relation in relations:
+            column_type = column_types[relation]
+            require(column_type in formats, f"Missing or unsupported Logflare timestamp: {relation}")
+            literal, oldest = formats[column_type]
+            targets.append((relation, "timestamp", column_type, literal, oldest))
+        return targets
 
     def expire_log_database(self, database, logs, row_limit, byte_limit, apply):
         # A reviewed table allowlist and fixed cutoff are used in both preview and execution.
@@ -274,20 +301,28 @@ class Maintenance:
                 sink text, rows bigint, bytes bigint, oldest timestamptz
             ) ON COMMIT DROP;
         """)
-        for table, condition, timestamp in logs:
-            oldest = timestamp if table.startswith("auth.") else 'to_timestamp("timestamp" / 1000000.0)'
+        for table, timestamp, column_type, literal, oldest in logs:
+            event_column = (
+                f"""OR NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = '{table}'::regclass
+                                   AND attname = 'event_message' AND NOT attisdropped)"""
+                if table.startswith("_analytics.") else ""
+            )
             if apply:
                 commands.append(f"LOCK TABLE {table} IN SHARE ROW EXCLUSIVE MODE;")
             commands.append(f"""
                 DO $$ BEGIN
                     IF NOT EXISTS (SELECT FROM pg_class WHERE oid = '{table}'::regclass
-                                   AND relkind IN ('r', 'p'))
-                       OR EXISTS (SELECT FROM {table} WHERE {timestamp} IS NULL)
-                    THEN RAISE EXCEPTION 'Unexpected log relation or missing event time'; END IF;
+                                   AND relkind IN ('r', 'p') AND NOT relispartition)
+                       OR NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = '{table}'::regclass
+                                      AND attname = '{timestamp}' AND NOT attisdropped
+                                      AND atttypid = '{column_type}'::regtype)
+                       {event_column}
+                       OR EXISTS (SELECT FROM {table} WHERE "{timestamp}" IS NULL)
+                    THEN RAISE EXCEPTION 'Unexpected log relation or missing event time: {table}'; END IF;
                 END $$;
                 INSERT INTO expiry_counts
                 SELECT '{table}', count(*), coalesce(sum(pg_column_size(t)), 0), min({oldest})
-                FROM {table} t WHERE {condition};
+                FROM {table} t WHERE "{timestamp}" < {literal};
             """)
         commands.append(f"""
             SELECT sink, rows, bytes, oldest AT TIME ZONE 'UTC' FROM expiry_counts ORDER BY sink;
@@ -297,7 +332,8 @@ class Maintenance:
             END $$;
         """)
         if apply:
-            for table, condition, _ in logs:
+            for table, timestamp, _, literal, _ in logs:
+                condition = f'"{timestamp}" < {literal}'
                 commands.append(f"""
                     DO $$ DECLARE deleted bigint; BEGIN
                         DELETE FROM {table} WHERE {condition};

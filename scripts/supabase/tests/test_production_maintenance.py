@@ -128,6 +128,7 @@ class PostgresTests(unittest.TestCase):
                 job.system_id = job.sql("SELECT system_identifier FROM pg_control_system();")
                 job.sql("""
                     ALTER DATABASE postgres SET app.environment = 'staging';
+                    ALTER DATABASE postgres SET timezone = 'America/New_York';
                     CREATE SCHEMA auth;
                     CREATE TABLE auth.audit_log_entries(id int, created_at timestamptz);
                     CREATE TABLE auth.users(id int PRIMARY KEY);
@@ -144,11 +145,25 @@ class PostgresTests(unittest.TestCase):
                         (1, '2026-12-19T00:00:00Z'), (2, '2026-12-20T01:00:00Z'),
                         (3, '2026-12-27T00:00:00Z');
                     CREATE SCHEMA _analytics;
-                    CREATE TABLE _analytics.events(id int, "timestamp" bigint);
+                    CREATE TABLE _analytics.events(id int, event_message text, "timestamp" bigint);
                     INSERT INTO _analytics.events VALUES
-                        (1, extract(epoch FROM '2026-12-19T00:00:00Z'::timestamptz) * 1000000),
-                        (2, extract(epoch FROM '2026-12-20T01:00:00Z'::timestamptz) * 1000000);
+                        (1, 'expired', extract(epoch FROM '2026-12-19T00:00:00Z'::timestamptz) * 1000000),
+                        (2, 'at cutoff', extract(epoch FROM '2026-12-20T01:00:00Z'::timestamptz) * 1000000);
                 """)
+                job.sql("CREATE DATABASE _supabase;")
+                job.sql("""
+                    CREATE SCHEMA _analytics;
+                    CREATE TABLE _analytics.log_events_example(
+                        id int, event_message text, "timestamp" timestamp without time zone
+                    );
+                    INSERT INTO _analytics.log_events_example VALUES
+                        (1, 'expired', '2026-12-20T00:59:59.999999'),
+                        (2, 'at cutoff', '2026-12-20T01:00:00'),
+                        (3, 'recent', '2026-12-20T01:00:00.000001');
+                    CREATE TABLE _analytics.saved_search_counters("timestamp" timestamp without time zone);
+                    INSERT INTO _analytics.saved_search_counters VALUES ('2026-12-19T00:00:00');
+                    ALTER DATABASE _supabase SET timezone = 'America/New_York';
+                """, "_supabase")
                 job.capture_database(NOW)
                 manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["migrations"], ["20261227000000"])
@@ -182,6 +197,22 @@ class PostgresTests(unittest.TestCase):
                 self.assertEqual(job.sql("SELECT array_agg(id ORDER BY id) FROM auth.audit_log_entries;"),
                                  "{2,3}")
                 self.assertEqual(job.sql("SELECT array_agg(id ORDER BY id) FROM _analytics.events;"), "{2}")
+                job.config.update(
+                    logflare_database="_supabase",
+                    logflare_tables=["_analytics.log_events_example", "_analytics.saved_search_counters"],
+                )
+                with self.assertRaises(subprocess.CalledProcessError):
+                    job.expire_logs(True, cutoff)
+                self.assertEqual(job.sql("SELECT count(*) FROM _analytics.log_events_example;", "_supabase"), "3")
+                job.config["logflare_tables"].remove("_analytics.saved_search_counters")
+                job.expire_logs(False, cutoff)
+                self.assertEqual(job.sql("SELECT count(*) FROM _analytics.log_events_example;", "_supabase"), "3")
+                job.expire_logs(True, cutoff)
+                self.assertEqual(job.sql(
+                    "SELECT array_agg(id ORDER BY id) FROM _analytics.log_events_example;", "_supabase"
+                ), "{2,3}")
+                self.assertEqual(job.sql("SELECT count(*) FROM _analytics.saved_search_counters;", "_supabase"),
+                                 "1")
             finally:
                 job.compose("down", "-v")
 
