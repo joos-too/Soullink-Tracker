@@ -285,9 +285,68 @@ docker compose ps -q |
 
 Run the check from each project's directory as the daemon owner. Confirm that project containers show `journald` and that recent entries arrive in the host journal. Check old file-based copies and stopped containers with the previous driver. [Docker daemon config paths](https://docs.docker.com/engine/daemon/#configuration-file) · [Rootless Docker service and socket](https://docs.docker.com/engine/security/rootless/tips/) · [Docker journald driver](https://docs.docker.com/engine/logging/drivers/journald/)
 
-Prefer stderr/stdout for PostgreSQL and containerized Nginx. Route a host Nginx proxy into the same retention-managed journal where feasible. For remaining file sinks, use that service's reviewed native rotation and reopening configuration. Keep authorized incident excerpts in a separate restricted location with an assigned expiry.
+Prefer stderr/stdout for PostgreSQL and containerized Nginx. For remaining file sinks, use that service's reviewed native rotation and reopening configuration. Keep authorized incident excerpts in a separate restricted location with an assigned expiry.
 
 On a host approved for this journal-wide policy, install [60-soullink-retention.conf](../scripts/supabase/maintenance/60-soullink-retention.conf) under `/etc/systemd/journald.conf.d`. Restart journald and verify the merged configuration, retention and available disk capacity under low and high traffic. The drop-in caps a file's time span at one hour and requests six-day retention, allowing headroom for rotation. It disables journal forwarding to syslog. Check rsyslog inputs, Vector, and all other independent consumers for additional copies. The native policy affects host records too, including SSH events stored in the same journal. [Docker journald driver](https://docs.docker.com/engine/logging/drivers/journald/) · [systemd journal retention settings](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html)
+
+### Host Nginx and duplicate syslog copies
+
+The production host's Nginx reverse proxy sends access and error logs to journald via `/dev/log`. Check that the socket resolves to `/run/systemd/journal/dev-log` and that a test message reaches the journal. List the active log destinations and the files that define them:
+
+```bash
+readlink -f /dev/log
+sudo logger --socket /dev/log -t nginx_socket_test 'Nginx journal socket test'
+sudo journalctl -t nginx_socket_test --since '5 minutes ago' --no-pager
+
+sudo nginx -T 2>&1 | awk '
+  /^# configuration file / { file = $0 }
+  /^[[:space:]]*(access_log|error_log)[[:space:]]/ { print file; print $0 }
+'
+```
+
+In `/etc/nginx/nginx.conf`, replace the existing global `error_log` and the file-based `access_log` under `http` with these directives, keeping each in its original block. Review any `server` or `location` overrides for additional destinations. Nginx can write to several destinations on the same configuration level. The `nohostname` option omits the hostname from the local message header so the access entries can be selected by the `nginx_access` journal tag on this host. [Nginx syslog configuration](https://nginx.org/en/docs/syslog.html) · [Nginx access log destinations](https://nginx.org/en/docs/http/ngx_http_log_module.html#access_log)
+
+```nginx
+error_log syslog:server=unix:/dev/log,tag=nginx_error,nohostname error;
+access_log syslog:server=unix:/dev/log,tag=nginx_access,nohostname combined;
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+The production probe also appeared in `/var/log/syslog`, so production uses a scoped rsyslog filter. Confirm journal delivery with the probe below before changing rsyslog on a new host. Place this rule in `/etc/rsyslog.d/10-nginx-journal-only.conf` and ensure it loads before the local syslog file action:
+
+```rsyslog
+if ($programname == "nginx_access" or $programname == "nginx_error") then {
+    stop
+}
+```
+
+The rule stops further rsyslog processing for these two tags. If an intentional remote forwarding route must be preserved, exclude the tags from the local file action instead. Validate the rules and restart rsyslog. [rsyslog action order and `stop`](https://docs.rsyslog.com/doc/configuration/actions)
+
+```bash
+sudo rsyslogd -N1 && sudo systemctl restart rsyslog
+```
+
+Verify from a root shell with a fresh probe. Use the actual host listener address if Nginx binds to an address other than loopback. Run the file search directly in the root shell so `sudo` does not log the search command containing the probe.
+
+```bash
+domain=soullink-tracker.de
+probe="/__journal_probe_$(date +%s)"
+
+curl -sS -o /dev/null -w '%{http_code}\n' \
+  --resolve "$domain:443:127.0.0.1" "https://$domain$probe"
+
+journalctl -t nginx_access --since '5 minutes ago' --no-pager |
+  grep -F -- "$probe"
+
+grep -HF -- "$probe" /var/log/nginx/*.log /var/log/syslog 2>/dev/null
+```
+
+The production check returned the request under `nginx_access` and found no matching file copy. If the tagged journal lookup misses a new probe, search the journal without `-t` and review the effective Nginx settings and socket. If `lsof` is available, check for old open file destinations with `lsof -nP -c nginx | grep '/var/log/nginx/'`. Verify historical file expiry separately. A fresh probe checks where new logs go.
+
+### Auth and Logflare database logs
 
 The hourly `logs` job uses an event-time cutoff of six days and 23 hours, with one hour of headroom for its schedule. It always includes `auth.audit_log_entries.created_at`. If Logflare is active, inventory its exact PostgreSQL event tables and list each `_analytics.<table>` in `logflare_tables`; choose the verified `logflare_database` (`_supabase` or `postgres`). Replace an empty allowlist before enabling if the deployment has those sinks. Each Logflare table must have an `event_message` column and a `timestamp` column containing either Unix microseconds (`bigint`) or UTC wall-clock time (`timestamp without time zone`, as used by Logflare 1.56). Allowlist the source table for each log stream. For partitioned tables, list the parent only. The job previews counts, sizes and oldest candidate times and applies each database's deletions transactionally. A missing table, missing or unsupported event timestamp, lock timeout or exceeded limit fails the job. Verify the oldest remaining event in each sink after an applied run, and repeat the inventory when a new source is added. For other Logflare backends, configure and verify the backend's native expiry. [Supabase Auth audit logs](https://supabase.com/docs/guides/auth/audit-logs) · [Logflare 1.56 PostgreSQL event encoding](https://raw.githubusercontent.com/Logflare/logflare/v1.56.0/lib/logflare/backends/adaptor/postgres_adaptor/pg_repo.ex) · [Logflare integer event timestamp layout](https://docs.logflare.app/backends/postgres/)
 
