@@ -247,7 +247,45 @@ The agreed retention for project-controlled operational logs is seven days from 
 
 Use native rotation and expiry for each sink. For Docker, cap driver size/count and test age under both low and high traffic. For Nginx, rotate, reopen and expire closed files. Check event age in retained files, journals and downstream sinks after rotation. If records survive seven days, adjust the sink and retest. Keep active files, database volumes, WAL and any specifically authorized incident hold outside routine file cleanup.
 
-On the production host, route the project containers' stdout/stderr to the Docker `journald` logging driver. Set `logging: { driver: journald }` for the inventoried Compose services or set `"log-driver": "journald"` in the Docker daemon configuration on a dedicated host. Recreate the affected containers in an approved window and check each one's configured driver. Prefer stderr/stdout for PostgreSQL and containerized Nginx. Route a host Nginx proxy into the same retention-managed journal where feasible. For remaining file sinks, use that service's reviewed native rotation and reopening configuration. Check old file-based copies after changing drivers. Keep authorized incident excerpts in a separate restricted location with an assigned expiry.
+### Docker, Nginx and the host journal
+
+Production sets `journald` as the **rootless Docker daemon's default logging driver**. This configuration lives outside the deployed Compose files, so new containers inherit it across releases. A service-level logging setting takes precedence over the daemon default. [Docker logging driver configuration](https://docs.docker.com/engine/logging/configure/)
+
+Log in as the production user that owns the rootless daemon. Run the Docker and user-service commands without `sudo`. Check `systemctl --user cat docker.service` for a custom `--config-file` path and use that path if present. Otherwise, edit the standard rootless daemon configuration:
+
+```bash
+config="${XDG_CONFIG_HOME:-$HOME/.config}/docker/daemon.json"
+mkdir -p "$(dirname "$config")"
+nano "$config"
+```
+
+For a new file, use the JSON below. For an existing file, merge the `log-driver` setting and keep the other daemon settings. Remove incompatible options such as `max-size` and `max-file` from the daemon's `log-opts` when switching from `json-file`.
+
+```json
+{
+  "log-driver": "journald"
+}
+```
+
+Validate the file before restarting the **user daemon** in a maintenance window. Set `config` to the actual path if the service uses a custom file. The inspection targets the rootless socket directly:
+
+```bash
+dockerd --validate --config-file "$config" &&
+  systemctl --user restart docker.service &&
+  docker --host "unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock" info \
+    --format 'driver={{.LoggingDriver}} security={{json .SecurityOptions}}'
+```
+
+Expect `driver=journald` and a rootless entry in the security options. Existing containers retain their original driver. Recreate affected services in an approved window using the existing Compose projects and verify both the Supabase and tracker stacks:
+
+```bash
+docker compose ps -q |
+  xargs -r docker inspect --format '{{.Name}} {{.HostConfig.LogConfig.Type}}'
+```
+
+Run the check from each project's directory as the daemon owner. Confirm that project containers show `journald` and that recent entries arrive in the host journal. Check old file-based copies and stopped containers with the previous driver. [Docker daemon config paths](https://docs.docker.com/engine/daemon/#configuration-file) · [Rootless Docker service and socket](https://docs.docker.com/engine/security/rootless/tips/) · [Docker journald driver](https://docs.docker.com/engine/logging/drivers/journald/)
+
+Prefer stderr/stdout for PostgreSQL and containerized Nginx. Route a host Nginx proxy into the same retention-managed journal where feasible. For remaining file sinks, use that service's reviewed native rotation and reopening configuration. Keep authorized incident excerpts in a separate restricted location with an assigned expiry.
 
 On a host approved for this journal-wide policy, install [60-soullink-retention.conf](../scripts/supabase/maintenance/60-soullink-retention.conf) under `/etc/systemd/journald.conf.d`. Restart journald and verify the merged configuration, retention and available disk capacity under low and high traffic. The drop-in caps a file's time span at one hour and requests six-day retention, allowing headroom for rotation. It disables journal forwarding to syslog. Check rsyslog inputs, Vector, and all other independent consumers for additional copies. The native policy affects host records too, including SSH events stored in the same journal. [Docker journald driver](https://docs.docker.com/engine/logging/drivers/journald/) · [systemd journal retention settings](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html)
 
