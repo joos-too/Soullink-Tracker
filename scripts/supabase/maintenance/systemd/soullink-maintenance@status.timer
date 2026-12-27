@@ -1,0 +1,9 @@
+[Unit]
+Description=Check the latest verified Soullink recovery point hourly
+
+[Timer]
+OnCalendar=*-*-* *:35:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

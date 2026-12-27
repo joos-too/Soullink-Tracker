@@ -1,6 +1,6 @@
 # Datenschutzerklärung: Recherche und offene Betriebsangaben
 
-Stand: 18. Oktober 2026. Der deutsche Entwurf wird unter `/privacypolicy` angezeigt,
+Stand: 27. Dezember 2026. Der deutsche Entwurf wird unter `/privacypolicy` angezeigt,
 auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.de.ts`.
 
 ## Zugrunde gelegter Betrieb
@@ -19,33 +19,34 @@ auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.
 - Die Standard-Vector-Konfiguration erfasst unter anderem Anfragezeitpunkte,
   Pfade, Methoden, Antwortstatus, User-Agent, Referrer und Verbindungsadressen.
   Authentifizierungsprotokolle übernehmen dienstabhängige strukturierte Felder.
-- Konkrete Löschfristen des Produktionsservers wurden nicht geprüft. Cloud-Tarife
-  und deren Log-Aufbewahrungsfristen gelten nicht automatisch für Selbsthosting.
-  Der Compose-Override legt keine einheitliche Aufbewahrungsfrist für sämtliche
-  Protokolle fest. Deshalb verspricht der Entwurf weder sieben Tage noch eine
-  andere unbestätigte automatische Löschung.
-- Verwaltete Supabase-Cloud-Backups und PITR sind keine automatisch mitgelieferte
-  Leistung des selbst gehosteten Stacks. Der Betreiber kennt bisher kein zusätzlich
-  eingerichtetes regelmäßiges Backup-Verfahren. Das beweist nicht die Abwesenheit
-  manueller Exporte, Migrationssicherungen oder Hetzner-Snapshots.
+- Für selbst verwaltete Betriebsprotokolle ist eine Löschfrist von sieben Tagen
+  ab Ereignis vorgesehen. Die tatsächliche Löschung muss je Protokollquelle in
+  der Produktionsumgebung geprüft werden. Dienstleisterprotokolle werden separat
+  erfasst und bewertet.
+- Für Konto- und Tracker-Daten sind verschlüsselte Datenbanksicherungen alle
+  zwölf Stunden mit einer regulären Aufbewahrung von 14 Tagen vorgesehen. Die
+  Skripte und der Wiederherstellungsablauf sind in der
+  [Betriebsdokumentation](../production-operations.md#backup-and-recovery-decisions)
+  beschrieben. Die Inbetriebnahme und die tatsächliche Löschung bleiben zu bestätigen.
 
 ## Vor einer abschließenden Veröffentlichung bestätigen
 
 1. Konkreten Hetzner-SMTP-Dienst und dessen Verarbeitungsstandorte sowie die
    Abdeckung der genutzten Leistungen durch den abgeschlossenen AVV prüfen.
-2. Versionen und konkrete Retention/Löschmechanismen von Logflare, PostgreSQL/Auth,
-   Docker, Reverse Proxy/Webserver und SMTP prüfen; Fristen festlegen und technisch
-   durchsetzen. Auth-Auditdaten und Docker-Logs sind nicht mit dem Bild-Cache oder
-   einem einzigen Logflare-Speicher gleichzusetzen.
-3. Bestehende Backups, Snapshots und frühere Migrationskopien inventarisieren und
-   gegebenenfalls deren Löschfristen ergänzen.
+2. Die Löschung für Logflare, PostgreSQL/Auth, Docker, Reverse Proxy/Webserver
+   und weitere selbst verwaltete Quellen je Quelle prüfen. Die Fristen und
+   Löschmechanismen für SMTP und andere Dienstleister gesondert bestätigen.
+3. Für den Sicherungsspeicher Standort, Zugriff, AVV-Abdeckung und
+   anbieterseitige Protokollfristen bestätigen. Sicherung, Wiederherstellung mit
+   erneuter Anwendung von Löschungen und Ablauf nach 14 Tagen erproben. Bestehende
+   Snapshots, manuelle Exporte und Migrationskopien separat erfassen.
 4. Die Erforderlichkeit der jeweiligen dauerhaften lokalen Einstellungen prüfen.
    Für die zeitliche Nachvollziehbarkeit der Bildentscheidung die tatsächlichen
    Deployment- und Rollback-Zeitpunkte mit dem ausgelieferten Commit dokumentieren
    und ältere Texte und Dialogabläufe erhalten (siehe unten).
 
-Der Entwurf dokumentiert diese Unsicherheiten sichtbar. Er ändert keine
-Server-Konfiguration, Log-Aufbewahrung, Backup-Verfahren oder Einwilligungsdaten.
+Der Entwurf kennzeichnet die Fristen als geplant, bis die Betriebsprüfung
+abgeschlossen ist.
 
 ## GitHub-Bildabrufe: DPF-Prüfung vom 18. Oktober 2026
 

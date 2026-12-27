@@ -1,0 +1,14 @@
+[Unit]
+Description=Soullink production maintenance (%i)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=supabase
+StateDirectory=soullink-maintenance
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/soullink-tracker/scripts/supabase/production_maintenance.py --config /etc/soullink-maintenance/config.json %i --apply
+TimeoutStartSec=2h
+NoNewPrivileges=yes

@@ -9,13 +9,13 @@ interface PrivacyPolicySection {
 // Intentionally German only: this is an operator-reviewed legal draft, not a UI translation.
 export const privacyPolicyDe = {
   title: "Datenschutzerklärung",
-  updated: "Stand des Entwurfs: 18. Oktober 2026",
+  updated: "Stand des Entwurfs: 27. Dezember 2026",
   draftTitle: "Entwurf – Betriebsangaben noch zu bestätigen",
   draftDescription:
     "Dieser Entwurf beschreibt den derzeit vorgesehenen Betrieb des Soullink Trackers. Die folgenden offenen Angaben müssen vor Verwendung als abschließende Datenschutzerklärung geprüft und ergänzt werden:",
   openPoints: [
-    "Die tatsächlichen Aufbewahrungs- und Löschfristen für Webserver-, Docker-, Supabase-/Logflare-, Authentifizierungs- und SMTP-Protokolle prüfen und festlegen. Aus der Standardkonfiguration ergibt sich keine hier verifizierte einheitliche Frist.",
-    "Prüfen, ob neben dem laufenden Datenbestand manuelle Sicherungen, Migrationskopien, Server-Snapshots oder Backups des Hosters bestehen. Der Entwurf geht bisher von keinem zusätzlich eingerichteten regelmäßigen Backup-Verfahren aus.",
+    "Die Umsetzung der vorgesehenen siebentägigen Löschfrist für selbst verwaltete Betriebsprotokolle je Protokollquelle prüfen. Die Fristen für Protokolle der Dienstleister, insbesondere SMTP und Sicherungsspeicher, gesondert bestätigen.",
+    "Inbetriebnahme, Standort und vertragliche Bedingungen des Sicherungsspeichers sowie die Löschung der Sicherungen nach 14 Tagen bestätigen. Manuelle Exporte, Migrationskopien und Snapshots gesondert erfassen.",
     "Die konkreten Leistungs- und Verarbeitungsbedingungen des genutzten Hetzner-SMTP-Dienstes einschließlich Verarbeitungsstandorten und Löschfristen prüfen.",
   ],
   sections: [
@@ -65,7 +65,7 @@ export const privacyPolicyDe = {
       paragraphs: [
         "Beim Aufruf der Website und bei der Nutzung der Schnittstellen fallen technische Verbindungs- und Betriebsdaten an. Webserver, API-Gateway, Authentifizierung, Datenbank und weitere Dienste können solche Vorgänge protokollieren. Die aktivierten Supabase-Dienste „Logs & Analytics“ sammeln und verarbeiten Dienstprotokolle mit Vector und Logflare in der eigenen Serverumgebung; die Standardkonfiguration verwendet hierfür ein PostgreSQL-Backend.",
         "Die Daten dienen dazu, die Website auszuliefern, Betriebsstörungen zu erkennen, Fehler zu untersuchen und unberechtigte Zugriffe oder Missbrauch abzuwehren. Die Bezeichnung „Analytics“ bezeichnet hier die technische Betriebs- und Protokollanalyse; sie beschreibt keine zu Werbezwecken eingesetzte Besucheranalyse. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.",
-        "Die Aufbewahrung richtet sich nach dem für den jeweiligen Protokolltyp erforderlichen Zeitraum und den eingerichteten Lösch- oder Rotationsregeln. Bei einem konkreten Sicherheitsvorfall können erforderliche Auszüge länger zur Aufklärung und Rechtsverfolgung aufbewahrt werden. Die tatsächlichen regulären Fristen sind für diesen Entwurf noch nicht verifiziert und müssen vor Abschluss ergänzt werden; eine automatische Löschung nach einer bestimmten Anzahl von Tagen wird hier nicht zugesagt.",
+        "Für selbst verwaltete Betriebsprotokolle ist die Löschung spätestens sieben Tage nach dem jeweiligen Ereignis vorgesehen. Das gilt auch für rotierte Protokolle. Bei einem konkreten Sicherheitsvorfall können erforderliche Auszüge gesondert und für die Dauer der Aufklärung oder Rechtsverfolgung aufbewahrt werden. Die Umsetzung für die einzelnen Protokollquellen und die Fristen für Protokolle der Dienstleister werden vor Abschluss dieses Entwurfs geprüft.",
       ],
       items: [
         "IP-Adresse beziehungsweise vom vorgeschalteten Server weitergereichte Verbindungsadresse;",
@@ -156,7 +156,8 @@ export const privacyPolicyDe = {
       title: "11. Speicherdauer, Löschung und Sicherungskopien",
       paragraphs: [
         "Personenbezogene Daten werden nur so lange gespeichert, wie es für den jeweiligen Zweck erforderlich ist oder eine gesetzliche Pflicht beziehungsweise ein zulässiger Grund zur weiteren Aufbewahrung besteht. Die vorstehenden Abschnitte beschreiben die jeweiligen Zwecke und bekannten Speicherbedingungen. Eine Kontolöschung entfernt nicht automatisch alle Inhalte, die in gemeinsamen Trackern unabhängig weitergeführt werden; personenbezogene Angaben darin werden bei einem Löschbegehren gesondert geprüft.",
-        "Nach den bisher zugrunde gelegten Betreiberangaben ist kein zusätzliches regelmäßiges Backup-Verfahren eingerichtet. Die selbst gehostete Supabase-Installation enthält nicht automatisch die verwalteten Backup- und Wiederherstellungsleistungen der Supabase-Cloud. Ob manuelle Exporte, frühere Migrationssicherungen oder Server-Snapshots bestehen, ist noch zu prüfen. Deshalb wird keine bestimmte zusätzliche Aufbewahrungsfrist für Sicherungskopien zugesagt.",
+        "Für die Wiederherstellung nach einem Ausfall sind verschlüsselte Sicherungen der Konto- und Tracker-Datenbank im Abstand von zwölf Stunden vorgesehen. Die regulären Sicherungen sollen auf einem getrennten Sicherungsspeicher abgelegt und nach 14 Tagen gelöscht werden. Die Inbetriebnahme und die tatsächliche Löschung werden vor Abschluss dieses Entwurfs geprüft.",
+        "Kann eine berechtigte Löschung in einer bestehenden Sicherung nicht sicher einzeln umgesetzt werden, bleibt die betroffene Sicherung bis zu ihrem Ablauf ausschließlich für die Wiederherstellung zugänglich. Die hierfür erforderlichen Angaben werden getrennt und auf das notwendige Maß beschränkt gespeichert. Bei einer Wiederherstellung wird die Löschung erneut angewendet und geprüft, bevor der Dienst wieder freigegeben wird.",
         "Gesetzliche Ausnahmen von einer Löschung, insbesondere zur Erfüllung rechtlicher Pflichten und zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen, bleiben unberührt. Falls solche Gründe bestehen, werden die betroffenen Daten auf die dafür erforderliche Verarbeitung beschränkt.",
       ],
     },

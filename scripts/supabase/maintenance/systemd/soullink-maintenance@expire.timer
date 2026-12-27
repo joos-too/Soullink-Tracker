@@ -1,0 +1,9 @@
+[Unit]
+Description=Expire old Soullink offsite backups hourly
+
+[Timer]
+OnCalendar=*-*-* *:20:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
