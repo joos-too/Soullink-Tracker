@@ -2,8 +2,6 @@
 
 1. **Confirm the target.** Record the production frontend and API DNS names, certificate coverage, Supabase stack directory, frontend deployment directory and available host ports. Replace angle-bracket placeholders throughout. Use a dedicated database, credentials and persistent volumes. The host needs Docker with Compose, SSH, rsync and an HTTPS reverse proxy. Verify the deployment account can transfer the Compose file, write the frontend directory, run Docker and forward a connection to the session pooler.
 
-   **Cutover checkpoint.** [#304](https://github.com/joos-too/Soullink-Tracker/issues/304) tracks the move to Jan's Hetzner server. Agree on operator access, downtime, write freeze, DNS switch, rollback owner and decision point. Take a production backup and prove it restores into an isolated target, including Auth users, tracker data and migration history. Record the recovery procedure and reconcile source and restored data before routing traffic. The release workflow performs neither the copy nor the restore.
-
 2. **Prepare the host stack.** Follow [Install the host stack](Self_Hosted_Setup.md#install-the-host-stack). In the generated Supabase project directory, keep the generated secrets private. Set the following in the stack's `.env`, substituting the actual production values. Allow the exact frontend recovery and account URLs in Auth.
 
    ```dotenv
@@ -36,9 +34,9 @@
 
    Run the [hosted Auth settings check](Self_Hosted_Setup.md#check-hosted-auth-settings) and verify the password minimum is `8` and secure email change is `false`.
 
-   Confirm the production relay's sender, authentication and TLS requirements with the operator. Verify delivery to a controlled external mailbox. Domain transfer, noreply and privacy mailboxes are tracked in #304. Keep Mailpit and its volume out of this stack.
+   Confirm the production relay's sender, authentication and TLS requirements with the operator. Verify delivery to a controlled external mailbox. Keep Mailpit and its volume out of this stack.
 
-4. **Mark the database.** Verify the Compose directory and database identity first. On the intended target (after restore for a move), set the marker through the stack administrator and check it through a fresh connection.
+4. **Mark the database.** Verify the Compose directory and database identity first. On the production database, set the marker through the stack administrator and check it through a fresh connection.
 
    ```bash
    docker compose exec db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE postgres SET app.environment = 'production';"
@@ -88,7 +86,7 @@
 
    Save the complete URL as the `SUPABASE_MIGRATION_DB_URL` environment secret. Set the `SUPABASE_DB_REMOTE_PORT` environment variable to the host-side Supavisor session port (typically `5432`). Keep `127.0.0.1:55432` in the URL because the deployment workflow creates the encrypted SSH tunnel to that session port. Only the two public Vite values enter the frontend build.
 
-6. **Deploy the release.** Before approving, confirm the release passed staging, the target and migration history match, and a recent restorable backup is available. Confirm who can approve in the GitHub Environment. The [production workflow](../.github/workflows/deploy-production.yml) currently runs on pushes to `master` (including merges) or manual dispatch on `master`. Release-only deployment is a proposal in #304. Production applies pending migrations without a seed or reset.
+6. **Deploy the release.** Before approving, confirm the release passed staging, the target and migration history match, and a recent restorable backup is available. Confirm who can approve in the GitHub Environment. The [production workflow](../.github/workflows/deploy-production.yml) runs on pushes to `master` (including merges) or manual dispatch on `master`. Production applies pending migrations without a seed or reset.
 
    The workflow builds tag `latest` first. On the normal [migration path](../.github/actions/deploy-supabase-migrations/action.yml), it verifies the marker and history, runs a dry run, applies pending [migrations](migrations/) and verifies exact history. A database failure stops frontend rollout. On success the [frontend action](../.github/actions/deploy-docker-compose/action.yml) transfers Compose, writes the frontend directory's `.env`, validates, pulls and starts project `production`. Keep the Supabase stack's secret `.env` in its own directory.
 
@@ -100,5 +98,3 @@
    ```
 
    The [hosted template settings](Self_Hosted_Setup.md#hosted-authentication-email-templates) describe template URLs and language selection. Register a controlled test account, confirm it, sign in and request a password reset. Check the recipient, sender and branded message in the recipient mailbox. Confirm the link uses the production HTTPS API, redirects to the exact frontend `/reset`, and accepts a new password. Sign in again and request an email change in Account Settings. Verify that only the new address receives a confirmation message, the link returns to the exact frontend `/account` URL, and Account Settings displays the new email after confirmation. Open a test tracker and confirm an authorized edit persists after reload and reaches a second signed-in session through Realtime.
-
-8. **Record cutover acceptance.** After the move, record verified host and DNS ownership, actual access, data reconciliation, confirmation of HTTPS, mail and Realtime, backup schedule and restore evidence, log retention/deletion, privacy documentation, status page and Discord notification ownership. Leave unresolved items open in [#304](https://github.com/joos-too/Soullink-Tracker/issues/304) and finalize [#306](https://github.com/joos-too/Soullink-Tracker/issues/306) with the verified setup.
