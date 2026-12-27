@@ -64,17 +64,20 @@ auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.
   Zwischenspeicherung der Nachricht. Die Siebentagesfrist betrifft die Protokolle.
   Hetzner nennt separat 14 Tage für Webhosting-Sicherungen, aus denen sich auch
   E-Mails in Postfächern wiederherstellen lassen. [Hetzner zu Wiederherstellungen](https://docs.hetzner.com/de/managed/administration-on-konsoleh/backup/)
-- Den Auftragsverarbeitungsvertrag im Hetzner-Kundenkonto mit der Zuordnung des
-  bestätigten Webhosting-Pakets einschließlich SMTP-Versand abgleichen. Für eine
-  verbindliche produktbezogene Angabe zur maximalen Warteschlangendauer dort eine
-  Supportanfrage stellen. [Hetzner zum AV-Vertrag](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/)
+- Der vorliegende AV-Vertrag knüpft in § 1 Abs. 1 an den jeweiligen Hauptvertrag
+  an. Anlage 1 erfasst Kommunikationsdaten einschließlich E-Mail. Der Betreiber
+  hat denselben Auftraggeber für den AV-Vertrag und das Webhosting bestätigt.
+  SMTP gehört zur Webhosting-Leistung und ist damit bei der Verarbeitung im
+  Auftrag vom AV-Vertrag erfasst. [Hetzner zum AV-Vertrag](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/)
+- Die maximale Warteschlangendauer geht aus dem AV-Vertrag und der geprüften
+  Produktdokumentation nicht hervor. Eine produktbezogene Angabe kann beim
+  Hetzner-Support erfragt werden.
 
 ## Vor einer abschließenden Veröffentlichung bestätigen
 
-1. Für den bestätigten Hetzner-Webhosting-SMTP-Dienst die Abdeckung durch den
-   abgeschlossenen AVV und die Höchstdauer der Zwischenspeicherung vorübergehend
-   nicht zustellbarer Nachrichten prüfen. Die öffentlich dokumentierten Standorte und
-   Mailserver-Protokollfristen sind im Entwurf erfasst.
+1. Für den Hetzner-Webhosting-SMTP-Dienst die Höchstdauer der Zwischenspeicherung
+   vorübergehend nicht zustellbarer Nachrichten klären. AVV-Abdeckung,
+   Webhosting-Standort und Mailserver-Protokollfristen sind im Entwurf erfasst.
 2. Einen ausgeführten produktiven Löschlauf für die zehn Datenbank-Protokollquellen
    dokumentieren und den ältesten verbleibenden Ereigniszeitpunkt je Quelle prüfen.
    Nach Ablauf einer vollen Aufbewahrungsperiode auch das Systemjournal und

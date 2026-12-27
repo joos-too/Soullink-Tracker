@@ -16,7 +16,7 @@ export const privacyPolicyDe = {
   openPoints: [
     "Für selbst verwaltete Betriebsprotokolle den tatsächlichen Ablauf der siebentägigen Frist je Protokollquelle prüfen. Ältere Dateien, rotierte Kopien und weitere Protokollspeicher in die Prüfung einbeziehen.",
     "Die tatsächliche Löschung der Sicherungssätze nach 14 Tagen bestätigen. Snapshots, manuelle Exporte und Migrationskopien gesondert erfassen. Bei einer Testwiederherstellung prüfen, dass zuvor gelöschte personenbezogene Daten vor Freigabe des Dienstes erneut gelöscht werden.",
-    "Prüfen, ob der abgeschlossene Auftragsverarbeitungsvertrag das genutzte Hetzner-Webhosting einschließlich Systemmail-Versand umfasst. Die maximale Dauer der Zwischenspeicherung vorübergehend nicht zustellbarer System-E-Mails bei Hetzner klären.",
+    "Die maximale Dauer der Zwischenspeicherung vorübergehend nicht zustellbarer System-E-Mails bei Hetzner klären.",
   ],
   sections: [
     {
@@ -147,7 +147,7 @@ export const privacyPolicyDe = {
       id: "email",
       title: "10. System-E-Mails und Kontaktanfragen",
       paragraphs: [
-        "Bestätigungs- und Wiederherstellungs-E-Mails versenden wir über den SMTP-Dienst des Webhostings der Hetzner Online GmbH. Hetzner betreibt seine Webhosting-Produkte in Nürnberg, Deutschland. Für die Zustellung verarbeitet Hetzner insbesondere die Empfängeradresse, den Nachrichteninhalt, erforderliche Bestätigungs- oder Wiederherstellungslinks sowie technische Zustellinformationen. Die Nachricht wird an den Mailserver Ihres E-Mail-Anbieters weitergegeben. Die Angaben zu Hetzner finden Sie in Abschnitt 3.",
+        "Bestätigungs- und Wiederherstellungs-E-Mails versenden wir über den SMTP-Dienst des Webhostings der Hetzner Online GmbH. Hetzner betreibt seine Webhosting-Produkte in Nürnberg, Deutschland. Der in Abschnitt 3 genannte Auftragsverarbeitungsvertrag umfasst auch den Versand von System-E-Mails über dieses Webhosting. Für die Zustellung verarbeitet Hetzner insbesondere die Empfängeradresse, den Nachrichteninhalt, erforderliche Bestätigungs- oder Wiederherstellungslinks sowie technische Zustellinformationen. Die Nachricht wird an den Mailserver Ihres E-Mail-Anbieters weitergegeben.",
         "Die Verarbeitung der System-E-Mails erfolgt zur Bereitstellung und Absicherung des gewünschten Kontos nach Art. 6 Abs. 1 lit. b DSGVO beziehungsweise Art. 6 Abs. 1 lit. f DSGVO. Laut Hetzner werden die Mailserver-Protokolle nach sieben Tagen automatisch gelöscht. Bei vorübergehenden Zustellfehlern kann Hetzner Nachrichten für weitere Zustellversuche zwischenspeichern.",
         "Wenn Sie uns per E-Mail oder Telefon kontaktieren, verarbeiten wir die mitgeteilten Kontaktdaten und den Inhalt Ihrer Anfrage zur Bearbeitung. Rechtsgrundlage ist bei kontobezogenen Anliegen Art. 6 Abs. 1 lit. b DSGVO, bei sonstigen Anfragen unser berechtigtes Interesse an deren Bearbeitung nach Art. 6 Abs. 1 lit. f DSGVO und bei der Erfüllung gesetzlicher Pflichten Art. 6 Abs. 1 lit. c DSGVO.",
         "Kontaktanfragen werden gespeichert, solange sie zur Bearbeitung erforderlich sind. Danach werden sie gelöscht, soweit keine gesetzlichen Aufbewahrungspflichten oder erforderlichen Gründe zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen entgegenstehen.",
