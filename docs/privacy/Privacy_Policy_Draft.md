@@ -69,25 +69,24 @@ auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.
   hat denselben Auftraggeber für den AV-Vertrag und das Webhosting bestätigt.
   SMTP gehört zur Webhosting-Leistung und ist damit bei der Verarbeitung im
   Auftrag vom AV-Vertrag erfasst. [Hetzner zum AV-Vertrag](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/)
-- Die maximale Warteschlangendauer geht aus dem AV-Vertrag und der geprüften
-  Produktdokumentation nicht hervor. Eine produktbezogene Angabe kann beim
-  Hetzner-Support erfragt werden.
+- Der AV-Vertrag und die geprüfte Produktdokumentation nennen keine maximale
+  Warteschlangendauer. Der Entwurf nennt deshalb die erfolgreiche Zustellung oder
+  das endgültige Ende der Zustellversuche als Kriterium für die Dauer der
+  Zwischenspeicherung. Eine konkrete Höchstdauer ergänzen, sobald Hetzner sie für
+  den eingesetzten Dienst bestätigt. [Art. 13 Abs. 2 Buchst. a DSGVO](https://eur-lex.europa.eu/eli/reg/2016/679/oj/de) · [Leitlinien zur Transparenz, Anhang](https://www.datenschutz-bayern.de/datenschutzreform2018/wp260rev01_de.pdf#page=49)
 
 ## Vor einer abschließenden Veröffentlichung bestätigen
 
-1. Für den Hetzner-Webhosting-SMTP-Dienst die Höchstdauer der Zwischenspeicherung
-   vorübergehend nicht zustellbarer Nachrichten klären. AVV-Abdeckung,
-   Webhosting-Standort und Mailserver-Protokollfristen sind im Entwurf erfasst.
-2. Einen ausgeführten produktiven Löschlauf für die zehn Datenbank-Protokollquellen
+1. Einen ausgeführten produktiven Löschlauf für die zehn Datenbank-Protokollquellen
    dokumentieren und den ältesten verbleibenden Ereigniszeitpunkt je Quelle prüfen.
    Nach Ablauf einer vollen Aufbewahrungsperiode auch das Systemjournal und
    verbleibende Dateikopien von Docker, Nginx und rsyslog sowie weitere Ziele prüfen.
-3. Den ersten planmäßigen Sicherungslauf und die tatsächliche Löschung eines vollständigen Sicherungssatzes
+2. Den ersten planmäßigen Sicherungslauf und die tatsächliche Löschung eines vollständigen Sicherungssatzes
    nach 14 Tagen belegen. Ausschluss von aktiven Snapshots prüfen und verbleibende
    Snapshots, manuelle Exporte und Migrationskopien separat erfassen. Bei einer
    Wiederherstellung mit einem vor der Löschung gesicherten Testkonto die erneute
    Löschung vor Wiederfreigabe prüfen.
-4. Die Erforderlichkeit der jeweiligen dauerhaften lokalen Einstellungen prüfen.
+3. Die Erforderlichkeit der jeweiligen dauerhaften lokalen Einstellungen prüfen.
    Für die zeitliche Nachvollziehbarkeit der Bildentscheidung die tatsächlichen
    Deployment- und Rollback-Zeitpunkte mit dem ausgelieferten Commit dokumentieren
    und ältere Texte und Dialogabläufe erhalten (siehe unten).
