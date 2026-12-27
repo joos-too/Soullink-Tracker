@@ -147,11 +147,93 @@ The [maintenance script](../scripts/supabase/production_maintenance.py) runs on 
    python3 scripts/supabase/production_maintenance.py --config "$config" logs
    ```
 
-5. Complete an isolated restore and verify actual expiry before enabling the [systemd units](../scripts/supabase/maintenance/systemd). Install the service and timers under `/etc/systemd/system`, run `systemctl daemon-reload`, then enable the four timers with `systemctl enable --now soullink-maintenance@{capture,expire,status,logs}.timer`. Review the next UTC run times using `systemctl list-timers 'soullink-maintenance@*'`. The expiry timers apply deletions. Wire failures and missed invocations to the host monitoring system, test alert delivery to the responder and deputy, and check Storage Box capacity independently of the project-directory warning threshold. The status timer checks for incomplete uploads, overdue backups, and a recovery point aged 23 hours or more. Check failed jobs in `journalctl -u 'soullink-maintenance@*.service'`. If another job holds the common lock, check its progress and rerun the skipped job when it completes.
+5. Complete an isolated restore and verify actual expiry before enabling the [systemd units](../scripts/supabase/maintenance/systemd). Install the service and timers under `/etc/systemd/system`, run `systemctl daemon-reload`, then enable the four timers with `systemctl enable --now soullink-maintenance@{capture,expire,status,logs}.timer`. Review the next UTC run times using `systemctl list-timers 'soullink-maintenance@*'`. The expiry timers apply deletions. Connect the jobs to [Uptime Kuma and Discord](#monitor-the-timers-with-uptime-kuma-and-discord) and test alert delivery to the responder and deputy. Check Storage Box capacity independently of the project-directory warning threshold. The status timer checks for incomplete uploads, overdue backups, and a recovery point aged 23 hours or more. Check failed jobs in `journalctl -u 'soullink-maintenance@*.service'`. If another job holds the common lock, check its progress and rerun the skipped job when it completes.
 
 The capture job takes a consistent custom-format dump of the `postgres` database, including Auth, application schemas and the migration ledger. It records role definitions without passwords, PostgreSQL and extension versions, and the configured Compose image references. Keep the corresponding image digests, role credentials, environment files, hooks and service configuration in the protected recovery inventory. The job skips Auth audit data and the `_analytics` schema's rows in `postgres`. Logflare's usual separate `_supabase` database is outside the dump. Inventory any custom log schemas before rollout. The job rejects Storage buckets or objects because the corresponding bytes are outside this backup. Keep Storage writes disabled for this deployment unless a coordinated object backup is added. Rehearse the database restore with the deployed images. [PostgreSQL logical backup scope](https://www.postgresql.org/docs/17/app-pgdump.html) · [Supabase self-hosted analytics storage](https://supabase.com/docs/reference/self-hosting-analytics/introduction)
 
 The job encrypts the archive before upload, streams the uploaded ciphertext back to check byte count and SHA-256, then creates the empty `.complete` marker. A usable set has both files. The encrypted file name encodes the UTC capture time and SHA-256. Expiry withdraws markers and removes both files once they reach 14 days at an hourly pass. Unmarked payloads and orphaned markers become eligible after 24 hours. An unknown object or changed listing aborts a deletion pass. Keep the directory exclusive to these jobs. Ordinary exits clear local staging, and the next capture or applied backup expiry clears known staging files left by a crash.
+
+### Monitor the timers with Uptime Kuma and Discord
+
+In the self-hosted Kuma dashboard, create one **Push** monitor per maintenance job and select the existing Discord notification on each monitor. Use zero retries if an explicit failure should alert immediately. The heartbeat intervals allow some time for each job to finish.
+
+| Monitor                 | Job       | Heartbeat interval |
+| ----------------------- | --------- | ------------------ |
+| Soullink backup capture | `capture` | 46,800 seconds     |
+| Soullink backup expiry  | `expire`  | 4,500 seconds      |
+| Soullink backup health  | `status`  | 4,500 seconds      |
+| Soullink log deletion   | `logs`    | 4,500 seconds      |
+
+Save each monitor, open it again, and copy its **Push URL**. The token is the part of that monitor's URL after `/api/push/`. Use the Kuma address that the production server can reach. Kuma keeps the Discord webhook and sends the notifications. Run Kuma on a separate host if it needs to detect a production host outage. [Uptime Kuma Push endpoint](https://github.com/louislam/uptime-kuma/wiki/Internal-API/6f150dae98532c8b4e2228990505e45cbd5d34e8)
+
+On production, run the following setup as root. The commands assume the timer operator is `supabase`.
+
+```bash
+install -d -o root -g supabase -m 0750 /etc/soullink-maintenance/kuma
+```
+
+In that directory create `capture.curl`, `expire.curl`, `status.curl`, and `logs.curl`. Each file contains its own monitor's URL up to the first `?`. The helper adds the status and message parameters.
+
+```ini
+url = "https://kuma.example.com/api/push/REPLACE_WITH_THIS_MONITORS_TOKEN"
+```
+
+Keep the files off Git and treat each URL as a credential. Set their ownership and permissions, then install the helper and the service drop-in:
+
+```bash
+chown root:supabase /etc/soullink-maintenance/kuma/{capture,expire,status,logs}.curl
+chmod 0640 /etc/soullink-maintenance/kuma/{capture,expire,status,logs}.curl
+
+cat > /usr/local/bin/soullink-kuma-heartbeat <<'SH'
+#!/bin/sh
+set -eu
+
+job=$1
+case "$2" in
+  up)
+    state=up
+    message="$job completed"
+    ;;
+  result)
+    [ "${SERVICE_RESULT:-unknown}" != success ] || exit 0
+    state=down
+    message="$job failed (${SERVICE_RESULT:-unknown})"
+    ;;
+  *)
+    exit 2
+    ;;
+esac
+
+exec /usr/bin/curl --disable \
+  --config "/etc/soullink-maintenance/kuma/$job.curl" \
+  --get --data-urlencode "status=$state" --data-urlencode "msg=$message" \
+  --fail --silent --show-error --max-time 10 --output /dev/null
+SH
+chmod 0755 /usr/local/bin/soullink-kuma-heartbeat
+
+install -d -m 0755 /etc/systemd/system/soullink-maintenance@.service.d
+cat > /etc/systemd/system/soullink-maintenance@.service.d/50-kuma.conf <<'UNIT'
+[Service]
+ExecStartPost=-/usr/local/bin/soullink-kuma-heartbeat %i up
+ExecStopPost=-/usr/local/bin/soullink-kuma-heartbeat %i result
+UNIT
+
+systemctl daemon-reload
+systemctl start soullink-maintenance@status.service
+```
+
+Check that **Soullink backup health** is Up in Kuma after a successful status run. The drop-in sends Up after a job succeeds and Down if it fails. An error reaching Kuma is logged by systemd and the job keeps its own result. Kuma can detect a missed heartbeat when it remains reachable and the production host stops sending updates. [systemd service hooks](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+
+To test the Discord route without failing a real backup or deletion job, create a temporary Push monitor with the same notification and a 90-second heartbeat interval. Put its URL in `test.curl` with the same ownership and permissions. Run these commands separately and wait for Kuma to show each state:
+
+```bash
+sudo -u supabase /usr/local/bin/soullink-kuma-heartbeat test up
+sudo -u supabase env SERVICE_RESULT=exit-code /usr/local/bin/soullink-kuma-heartbeat test result
+```
+
+Confirm that the Down alert reaches the responder and deputy. Send Up again, wait for the heartbeat to expire, and verify that the missed-run alert also arrives. Remove the test monitor and `test.curl` afterward.
+
+The hourly `status` job fails when the latest verified recovery point reaches 23 hours or when backup-directory usage reaches `warn_remote_bytes`. It also checks for incomplete uploads and overdue expiry. If the Storage Box holds data outside the backup directory, monitor whole-box capacity separately.
 
 ### Restore an encrypted set
 
