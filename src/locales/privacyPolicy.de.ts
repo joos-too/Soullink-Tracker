@@ -12,10 +12,12 @@ export const privacyPolicyDe = {
   updated: "Stand des Entwurfs: 27. Dezember 2026",
   draftTitle: "Entwurf – Betriebsangaben noch zu bestätigen",
   draftDescription:
-    "Dieser Entwurf beschreibt den derzeit vorgesehenen Betrieb des Soullink Trackers. Die folgenden offenen Angaben müssen vor Verwendung als abschließende Datenschutzerklärung geprüft und ergänzt werden:",
+    "Dieser Entwurf beschreibt den Betrieb des Soullink Trackers und die eingerichteten Löschfristen. Die folgenden Angaben werden vor Abschluss der Datenschutzerklärung geprüft:",
   openPoints: [
-    "Die Umsetzung der vorgesehenen siebentägigen Löschfrist für selbst verwaltete Betriebsprotokolle je Protokollquelle prüfen. Die Fristen für Protokolle der Dienstleister, insbesondere SMTP und Sicherungsspeicher, gesondert bestätigen.",
-    "Inbetriebnahme, Standort und vertragliche Bedingungen des Sicherungsspeichers sowie die Löschung der Sicherungen nach 14 Tagen bestätigen. Manuelle Exporte, Migrationskopien und Snapshots gesondert erfassen.",
+    "Für selbst verwaltete Betriebsprotokolle den tatsächlichen Ablauf der siebentägigen Frist je Protokollquelle prüfen. Ältere Dateien, rotierte Kopien und weitere Protokollspeicher in die Prüfung einbeziehen.",
+    "Die tatsächliche Löschung der Sicherungssätze nach 14 Tagen bestätigen. Snapshots, manuelle Exporte und Migrationskopien gesondert erfassen. Bei einer Testwiederherstellung prüfen, dass zuvor gelöschte personenbezogene Daten vor Freigabe des Dienstes erneut gelöscht werden.",
+    "Für die genutzte Hetzner Storage Box den konkreten Standort, die Zugriffsberechtigungen, den Umfang des Auftragsverarbeitungsvertrags und die Anwendung der von Hetzner veröffentlichten Protokollfristen auf die gebuchte Leistung bestätigen.",
+    "Den Inhalt der Betriebsalarme, den Zugriff auf die Meldungen und deren Aufbewahrung in Uptime Kuma und Discord prüfen.",
     "Die konkreten Leistungs- und Verarbeitungsbedingungen des genutzten Hetzner-SMTP-Dienstes einschließlich Verarbeitungsstandorten und Löschfristen prüfen.",
   ],
   sections: [
@@ -51,6 +53,7 @@ export const privacyPolicyDe = {
         "Hetzner Online GmbH\nIndustriestr. 25\n91710 Gunzenhausen\nDeutschland",
         "Bei Hetzner werden die für den Betrieb erforderlichen Daten verarbeitet, insbesondere technische Verbindungsdaten sowie die auf dem Server gespeicherten Konto- und Tracker-Daten. Rechtsgrundlagen sind Art. 6 Abs. 1 lit. b DSGVO für die Bereitstellung der gewünschten Funktionen und Art. 6 Abs. 1 lit. f DSGVO für den sicheren und zuverlässigen Betrieb. Mit Hetzner haben wir einen Auftragsverarbeitungsvertrag nach Art. 28 DSGVO abgeschlossen.",
         "Für Datenbank, Anmeldung und Echtzeit-Synchronisierung verwenden wir selbst gehostete Supabase-Software. Allein durch diese Verwendung werden Konto- und Tracker-Daten nicht an einen von Supabase betriebenen Cloud-Dienst ausgelagert. Die technische Protokollauswertung mit Vector und Logflare wird ebenfalls selbst betrieben. Für den Versand von System-E-Mails nutzen wir den SMTP-Dienst von Hetzner, wie in Abschnitt 10 beschrieben.",
+        "Verschlüsselte Datenbanksicherungen speichern wir getrennt vom Anwendungsserver in einer Hetzner Storage Box. Details zur Sicherung und Löschung stehen in Abschnitt 11.",
       ],
       links: [
         {
@@ -63,9 +66,10 @@ export const privacyPolicyDe = {
       id: "protokolle",
       title: "4. Server-Protokolle und technische Betriebsanalyse",
       paragraphs: [
-        "Beim Aufruf der Website und bei der Nutzung der Schnittstellen fallen technische Verbindungs- und Betriebsdaten an. Webserver, API-Gateway, Authentifizierung, Datenbank und weitere Dienste können solche Vorgänge protokollieren. Die aktivierten Supabase-Dienste „Logs & Analytics“ sammeln und verarbeiten Dienstprotokolle mit Vector und Logflare in der eigenen Serverumgebung; die Standardkonfiguration verwendet hierfür ein PostgreSQL-Backend.",
+        "Beim Aufruf der Website und bei der Nutzung der Schnittstellen fallen technische Verbindungs- und Betriebsdaten an. Webserver, API-Gateway, Authentifizierung, Datenbank und weitere Dienste können solche Vorgänge protokollieren. Wir speichern Protokolle des vorgeschalteten Webservers und der Docker-Container im Systemjournal des Servers. Die selbst gehosteten Supabase-Dienste sammeln Dienstprotokolle mit Vector und Logflare, die hierfür eine PostgreSQL-Datenbank verwenden. Anmeldeereignisse werden auch in einem Authentifizierungsprotokoll der Datenbank gespeichert.",
         "Die Daten dienen dazu, die Website auszuliefern, Betriebsstörungen zu erkennen, Fehler zu untersuchen und unberechtigte Zugriffe oder Missbrauch abzuwehren. Die Bezeichnung „Analytics“ bezeichnet hier die technische Betriebs- und Protokollanalyse; sie beschreibt keine zu Werbezwecken eingesetzte Besucheranalyse. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.",
-        "Für selbst verwaltete Betriebsprotokolle ist die Löschung spätestens sieben Tage nach dem jeweiligen Ereignis vorgesehen. Das gilt auch für rotierte Protokolle. Bei einem konkreten Sicherheitsvorfall können erforderliche Auszüge gesondert und für die Dauer der Aufklärung oder Rechtsverfolgung aufbewahrt werden. Die Umsetzung für die einzelnen Protokollquellen und die Fristen für Protokolle der Dienstleister werden vor Abschluss dieses Entwurfs geprüft.",
+        "Für selbst verwaltete Betriebsprotokolle gilt im Regelbetrieb eine Aufbewahrungsfrist von höchstens sieben Tagen ab dem jeweiligen Ereignis. Ein stündlicher Löschlauf entfernt ältere Einträge aus den erfassten Authentifizierungs- und Logflare-Protokollen. Das Systemjournal wechselt die Protokolldateien regelmäßig und ist auf eine Aufbewahrung von sechs Tagen eingestellt. Bei einem konkreten Sicherheitsvorfall können erforderliche Auszüge gesondert für die Dauer der Aufklärung oder Rechtsverfolgung aufbewahrt werden.",
+        "Wir überwachen die Sicherungs- und Löschläufe mit einer selbst betriebenen Uptime-Kuma-Instanz. Für Störungsmeldungen an die Betriebsverantwortlichen verwenden wir Discord. Die Meldungen dienen der Fehlerbehebung und enthalten technische Angaben zum geprüften Lauf, etwa seinen Namen und Status.",
       ],
       items: [
         "IP-Adresse beziehungsweise vom vorgeschalteten Server weitergereichte Verbindungsadresse;",
@@ -156,16 +160,23 @@ export const privacyPolicyDe = {
       title: "11. Speicherdauer, Löschung und Sicherungskopien",
       paragraphs: [
         "Personenbezogene Daten werden nur so lange gespeichert, wie es für den jeweiligen Zweck erforderlich ist oder eine gesetzliche Pflicht beziehungsweise ein zulässiger Grund zur weiteren Aufbewahrung besteht. Die vorstehenden Abschnitte beschreiben die jeweiligen Zwecke und bekannten Speicherbedingungen. Eine Kontolöschung entfernt nicht automatisch alle Inhalte, die in gemeinsamen Trackern unabhängig weitergeführt werden; personenbezogene Angaben darin werden bei einem Löschbegehren gesondert geprüft.",
-        "Für die Wiederherstellung nach einem Ausfall sind verschlüsselte Sicherungen der Konto- und Tracker-Datenbank im Abstand von zwölf Stunden vorgesehen. Die regulären Sicherungen sollen auf einem getrennten Sicherungsspeicher abgelegt und nach 14 Tagen gelöscht werden. Die Inbetriebnahme und die tatsächliche Löschung werden vor Abschluss dieses Entwurfs geprüft.",
+        "Für die Wiederherstellung nach einem Ausfall erstellen wir verschlüsselte Sicherungen der Konto- und Tracker-Datenbank. Der Sicherungslauf ist im Abstand von zwölf Stunden eingerichtet. Die Übertragung in die getrennte Hetzner Storage Box erfolgt nach der Verschlüsselung. Die Schlüssel zur Wiederherstellung werden getrennt von den Sicherungen aufbewahrt. Die automatische Löschung regulärer Sicherungen ist auf 14 Tage ab Erstellung eingestellt. Die Sicherung dient der Verfügbarkeit und Wiederherstellung des Dienstes auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO.",
+        "Hetzner führt eigene Zugriffsprotokolle für den Sicherungsspeicher. Laut Hetzner werden diese Protokolle 14 Tage auf dem Host und zusätzlich ein Jahr in einem Protokollspeicher aufbewahrt. Diese Angaben betreffen Zugriffe auf die Storage Box. Für die eigenen Sicherungskopien und Betriebsprotokolle gelten die oben beschriebenen Fristen.",
         "Kann eine berechtigte Löschung in einer bestehenden Sicherung nicht sicher einzeln umgesetzt werden, bleibt die betroffene Sicherung bis zu ihrem Ablauf ausschließlich für die Wiederherstellung zugänglich. Die hierfür erforderlichen Angaben werden getrennt und auf das notwendige Maß beschränkt gespeichert. Bei einer Wiederherstellung wird die Löschung erneut angewendet und geprüft, bevor der Dienst wieder freigegeben wird.",
         "Gesetzliche Ausnahmen von einer Löschung, insbesondere zur Erfüllung rechtlicher Pflichten und zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen, bleiben unberührt. Falls solche Gründe bestehen, werden die betroffenen Daten auf die dafür erforderliche Verarbeitung beschränkt.",
+      ],
+      links: [
+        {
+          label: "Hetzner zu Zugriffsprotokollen der Storage Box",
+          href: "https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/#logdateien-bei-storage-box-und-storage-share",
+        },
       ],
     },
     {
       id: "empfaenger",
       title: "12. Empfänger, externe Verweise und Sicherheit",
       paragraphs: [
-        "Empfänger können im beschriebenen Umfang Hetzner als Hosting- und SMTP-Anbieter, technisch notwendige E-Mail-Empfänger beziehungsweise deren Mailserver, bei Kontaktanfragen der Anbieter unserer Kontakt-Mailbox, berechtigte Tracker-Mitglieder sowie bei öffentlichen Freigaben die Öffentlichkeit sein. Nach Einwilligung kommen die genannten GitHub-Dienste für externe Bilder hinzu. Eine Übermittlung an Behörden oder weitere Stellen erfolgt, soweit hierfür eine gesetzliche Pflicht oder andere zulässige Grundlage besteht.",
+        "Empfänger können im beschriebenen Umfang Hetzner als Anbieter für Hosting, Sicherungsspeicher und SMTP, technisch notwendige E-Mail-Empfänger beziehungsweise deren Mailserver, bei Kontaktanfragen der Anbieter unserer Kontakt-Mailbox, berechtigte Tracker-Mitglieder sowie bei öffentlichen Freigaben die Öffentlichkeit sein. Für technische Betriebsalarme nutzen wir Discord wie in Abschnitt 4 beschrieben. Nach Einwilligung kommen die genannten GitHub-Dienste für externe Bilder hinzu. Eine Übermittlung an Behörden oder weitere Stellen erfolgt, soweit hierfür eine gesetzliche Pflicht oder andere zulässige Grundlage besteht.",
         "Links zu GitHub oder Pokémon-Nachschlagewerken sind von automatisch geladenen Bildern zu unterscheiden: Wenn Sie einen externen Link öffnen, verlassen Sie unser Angebot und Ihr Browser stellt eine Verbindung zum Zielanbieter her. Für die dortige Verarbeitung gelten dessen Datenschutzhinweise.",
         "Die Anwendung verwendet HTTPS zur geschützten Übertragung. Zugriffsrechte begrenzen den Zugriff auf Konto- und Tracker-Daten entsprechend der jeweiligen Berechtigungen. Eine vollständige Sicherheit jeder Internetübertragung kann dennoch nicht gewährleistet werden.",
       ],

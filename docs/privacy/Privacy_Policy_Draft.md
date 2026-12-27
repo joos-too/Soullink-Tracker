@@ -12,41 +12,58 @@ auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.
   Die frühere Annahme eines selbst betriebenen SMTP-Servers entfällt. Der genaue
   SMTP-Tarif, dessen Verarbeitungsstandorte und Löschfristen sind damit noch nicht
   bestätigt; der Standort des App-Servers belegt diese Angaben nicht.
-- Die Projektanleitung aktiviert Supabase Logs & Analytics mit einem separaten
-  Compose-Override. Die offizielle Konfiguration verwendet Vector zur Sammlung
-  von Container-Protokollen und Logflare mit einem eigenen PostgreSQL-Backend.
-  Eine Auslagerung zu BigQuery ist eine gesonderte, hier nicht unterstellte Option.
+- Im Produktionsbetrieb sammelt Vector Dienstprotokolle. Logflare speichert die
+  Ereignisse in PostgreSQL in der Datenbank `_supabase`. Die Löschvorschau erfasste
+  neun Logflare-Ereignistabellen und die Auth-Audit-Tabelle.
 - Die Standard-Vector-Konfiguration erfasst unter anderem Anfragezeitpunkte,
   Pfade, Methoden, Antwortstatus, User-Agent, Referrer und Verbindungsadressen.
   Authentifizierungsprotokolle übernehmen dienstabhängige strukturierte Felder.
-- Für selbst verwaltete Betriebsprotokolle ist eine Löschfrist von sieben Tagen
-  ab Ereignis vorgesehen. Die tatsächliche Löschung muss je Protokollquelle in
-  der Produktionsumgebung geprüft werden. Dienstleisterprotokolle werden separat
-  erfasst und bewertet.
-- Für Konto- und Tracker-Daten sind verschlüsselte Datenbanksicherungen alle
-  zwölf Stunden mit einer regulären Aufbewahrung von 14 Tagen vorgesehen. Die
-  Skripte und der Wiederherstellungsablauf sind in der
-  [Betriebsdokumentation](../production-operations.md#backup-and-recovery-decisions)
-  beschrieben. Die Inbetriebnahme und die tatsächliche Löschung bleiben zu bestätigen.
+- Der Rootless-Docker-Daemon und der Host-Reverse-Proxy Nginx schreiben in das
+  Systemjournal. Für das Journal sind sechs Tage Aufbewahrung und stündliche
+  Rotation eingestellt. Der Betreiber bestätigte, dass der neue Nginx-Testzugriff
+  nach dem rsyslog-Filter im Journal und ohne zusätzlichen Eintrag in den
+  geprüften Dateien ankam. Für Auth-Audit- und Logflare-Ereignisse ist ein
+  stündlicher Löschlauf mit einer Vorlaufzeit von einer Stunde zur
+  Siebentagesfrist eingerichtet.
+- Die produktive Datenbank wurde verschlüsselt auf die Hetzner Storage Box
+  gesichert. Eine isolierte Wiederherstellung einschließlich Anmeldung und
+  Tracker-Zugriff war erfolgreich. Der Zeitplan sieht alle zwölf Stunden eine
+  Sicherung und eine automatische Löschung nach 14 Tagen vor. Die Protokolldaten
+  von Auth-Audit und Logflare sind aus dem regulären Sicherungsumfang ausgenommen.
+  Siehe [Betriebsdokumentation](../production-operations.md#backup-and-recovery-decisions).
+- Hetzner nennt für Zugriffsprotokolle der Storage Box 14 Tage auf dem Host und
+  zusätzlich ein Jahr im Protokollspeicher. Der konkrete Standort und die
+  vertragliche Abdeckung der gebuchten Storage Box sind zu bestätigen.
+  [Hetzner zu Zugriffsprotokollen](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/#logdateien-bei-storage-box-und-storage-share)
+- Uptime Kuma überwacht die Sicherungs- und Löschläufe. Der Betreiber hat die
+  Discord-Benachrichtigung bestätigt. Die dokumentierte Anbindung sendet
+  technische Statusmeldungen über den jeweiligen Lauf. Inhalte, Zugriff sowie
+  Aufbewahrung der Meldungen und eventuelle weitere Übermittlungen sind zu prüfen.
 
 ## Vor einer abschließenden Veröffentlichung bestätigen
 
 1. Konkreten Hetzner-SMTP-Dienst und dessen Verarbeitungsstandorte sowie die
    Abdeckung der genutzten Leistungen durch den abgeschlossenen AVV prüfen.
-2. Die Löschung für Logflare, PostgreSQL/Auth, Docker, Reverse Proxy/Webserver
-   und weitere selbst verwaltete Quellen je Quelle prüfen. Die Fristen und
-   Löschmechanismen für SMTP und andere Dienstleister gesondert bestätigen.
+2. Einen ausgeführten produktiven Löschlauf für die zehn Datenbank-Protokollquellen
+   dokumentieren und den ältesten verbleibenden Ereigniszeitpunkt je Quelle prüfen.
+   Nach Ablauf einer vollen Aufbewahrungsperiode auch das Systemjournal und
+   verbleibende Dateikopien von Docker, Nginx und rsyslog sowie weitere Ziele prüfen.
 3. Für den Sicherungsspeicher Standort, Zugriff, AVV-Abdeckung und
-   anbieterseitige Protokollfristen bestätigen. Sicherung, Wiederherstellung mit
-   erneuter Anwendung von Löschungen und Ablauf nach 14 Tagen erproben. Bestehende
-   Snapshots, manuelle Exporte und Migrationskopien separat erfassen.
-4. Die Erforderlichkeit der jeweiligen dauerhaften lokalen Einstellungen prüfen.
+   anbieterseitige Protokollfristen bestätigen. Den ersten planmäßigen
+   Sicherungslauf und die tatsächliche Löschung eines vollständigen Sicherungssatzes
+   nach 14 Tagen belegen. Ausschluss von aktiven Snapshots prüfen und verbleibende
+   Snapshots, manuelle Exporte und Migrationskopien separat erfassen. Bei einer
+   Wiederherstellung mit einem vor der Löschung gesicherten Testkonto die erneute
+   Löschung vor Wiederfreigabe prüfen.
+4. Bei Uptime Kuma und Discord den tatsächlichen Inhalt der Meldungen, die
+   Aufbewahrung, Empfänger und gegebenenfalls Übermittlungsgrundlagen prüfen.
+5. Die Erforderlichkeit der jeweiligen dauerhaften lokalen Einstellungen prüfen.
    Für die zeitliche Nachvollziehbarkeit der Bildentscheidung die tatsächlichen
    Deployment- und Rollback-Zeitpunkte mit dem ausgelieferten Commit dokumentieren
    und ältere Texte und Dialogabläufe erhalten (siehe unten).
 
-Der Entwurf kennzeichnet die Fristen als geplant, bis die Betriebsprüfung
-abgeschlossen ist.
+Der Entwurf unterscheidet den eingerichteten Betrieb von der noch ausstehenden
+Prüfung der tatsächlichen Löschung und der vertraglichen Bedingungen.
 
 ## GitHub-Bildabrufe: DPF-Prüfung vom 18. Oktober 2026
 
@@ -117,6 +134,7 @@ abgeschlossen ist.
 - [Europäische Kommission: geltende Angemessenheitsbeschlüsse](https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/adequacy-decisions_en)
 - [Hetzner: Impressum](https://www.hetzner.com/de/legal/legal-notice/)
 - [Hetzner: Datenschutz und Auftragsverarbeitung](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/)
+- [Discord: Datenschutzerklärung und Aufbewahrung](https://discord.com/privacy)
 - [DSGVO, insbesondere Art. 6, 7, 13, 15–22, 28 und 44 ff.](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=de)
 - [DSK: Orientierungshilfe Digitale Dienste, insbesondere Randnummern 84–85](https://www.datenschutzkonferenz-online.de/media/oh/OH_Digitale_Dienste.pdf)
 - [§ 25 TDDDG](https://www.gesetze-im-internet.de/ttdsg/__25.html)
