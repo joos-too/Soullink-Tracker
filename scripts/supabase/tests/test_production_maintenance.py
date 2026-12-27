@@ -104,10 +104,16 @@ class PostgresTests(unittest.TestCase):
     def test_capture_restore_and_bounded_log_expiry(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
+            (root / ".env").write_text(
+                "COMPOSE_PATH_SEPARATOR=|\nCOMPOSE_FILE=compose.yaml|docker-compose.logs.yml\n",
+                encoding="utf-8",
+            )
+            (root / "docker-compose.logs.yml").write_text(
+                json.dumps({"services": {"db": {"image": "postgres:17"}}}), encoding="utf-8",
+            )
             (root / "compose.yaml").write_text(json.dumps({
                 "name": f"soullink-retention-test-{uuid4().hex[:8]}",
                 "services": {"db": {
-                    "image": "postgres:17",
                     "environment": {"POSTGRES_USER": "supabase_admin",
                                     "POSTGRES_HOST_AUTH_METHOD": "trust",
                                     "POSTGRES_DB": "postgres"},
@@ -118,7 +124,7 @@ class PostgresTests(unittest.TestCase):
             }), encoding="utf-8")
             job = maintenance.Maintenance(config(root), NOW)
             try:
-                maintenance.run(*job.compose, "up", "-d", "--wait")
+                job.compose("up", "-d", "--wait")
                 job.system_id = job.sql("SELECT system_identifier FROM pg_control_system();")
                 job.sql("""
                     ALTER DATABASE postgres SET app.environment = 'staging';
@@ -148,10 +154,11 @@ class PostgresTests(unittest.TestCase):
                 self.assertEqual(manifest["migrations"], ["20261227000000"])
                 job.sql("CREATE DATABASE restore_fixture TEMPLATE template0;")
                 with (root / "database.dump").open("rb") as source:
-                    maintenance.run(*job.database(
+                    job.database(
                         "pg_restore", "-U", "supabase_admin", "--exit-on-error", "--single-transaction",
                         "--dbname=restore_fixture",
-                    ), stdin=source)
+                        stdin=source,
+                    )
                 self.assertEqual(job.sql("""
                     SELECT trackers.id, users.id FROM trackers JOIN auth.users ON users.id = trackers.owner;
                 """, "restore_fixture"), "1|9")
@@ -176,7 +183,7 @@ class PostgresTests(unittest.TestCase):
                                  "{2,3}")
                 self.assertEqual(job.sql("SELECT array_agg(id ORDER BY id) FROM _analytics.events;"), "{2}")
             finally:
-                maintenance.run(*job.compose, "down", "-v")
+                job.compose("down", "-v")
 
 
 if __name__ == "__main__":

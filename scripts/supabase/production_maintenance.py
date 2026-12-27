@@ -58,7 +58,6 @@ class Maintenance:
         require(compose_dir.is_absolute() and compose_dir.is_dir(), "Invalid Compose directory")
         self.compose_dir = compose_dir.resolve()
         require(self.compose_dir == compose_dir, "Use a canonical Compose directory")
-        self.compose = ("docker", "compose", "--project-directory", str(self.compose_dir))
         require(re.fullmatch(r"[a-zA-Z0-9_-]+", config["remote"]), "Invalid rclone remote name")
         self.remote = f'{config["remote"]}:{self.environment}-{self.system_id}'
         self.rclone = ("rclone", "--config", config["rclone_config"])
@@ -69,13 +68,16 @@ class Maintenance:
         require(type(value) is int and value > 0, f"Invalid limit: {name}")
         return value
 
-    def database(self, *command):
-        return (*self.compose, "exec", "-T", "db", *command)
+    def compose(self, *command, **kwargs):
+        # Compose resolves relative COMPOSE_FILE entries from the working directory.
+        return run("docker", "compose", *command, cwd=self.compose_dir, **kwargs)
+
+    def database(self, *command, **kwargs):
+        return self.compose("exec", "-T", "db", *command, **kwargs)
 
     def sql(self, query, database="postgres"):
-        return run(
-            *self.database("psql", "-XqAt", "-v", "ON_ERROR_STOP=1",
-                           "-U", "supabase_admin", "-d", database),
+        return self.database(
+            "psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-U", "supabase_admin", "-d", database,
             input=query, stdout=subprocess.PIPE, text=True,
         ).stdout.strip()
 
@@ -123,16 +125,18 @@ class Maintenance:
         manifest = json.loads(metadata)
         dump = self.work / "database.dump"
         with dump.open("xb") as output:
-            run(*self.database("pg_dump", "-U", "supabase_admin", "-d", "postgres",
-                               "--format=custom", "--lock-wait-timeout=10000",
-                               "--exclude-table-data-and-children=auth.audit_log_entries",
-                               "--exclude-table-data-and-children=_analytics.*"),
-                stdout=output)
+            self.database(
+                "pg_dump", "-U", "supabase_admin", "-d", "postgres",
+                "--format=custom", "--lock-wait-timeout=10000",
+                "--exclude-table-data-and-children=auth.audit_log_entries",
+                "--exclude-table-data-and-children=_analytics.*",
+                stdout=output,
+            )
         with dump.open("rb") as source:
-            run(*self.database("pg_restore", "--file=/dev/null"), stdin=source)
+            self.database("pg_restore", "--file=/dev/null", stdin=source)
         with (self.work / "roles.sql").open("xb") as output:
-            run(*self.database("pg_dumpall", "-U", "supabase_admin", "--roles-only",
-                               "--no-role-passwords"), stdout=output)
+            self.database("pg_dumpall", "-U", "supabase_admin", "--roles-only",
+                          "--no-role-passwords", stdout=output)
         self.check_database()
         require(self.sql("SELECT NOT EXISTS (SELECT FROM storage.buckets) "
                          "AND NOT EXISTS (SELECT FROM storage.objects);") == "t",
@@ -147,8 +151,8 @@ class Maintenance:
             captured_at=stamp.isoformat(),
             environment=self.environment,
             system_id=self.system_id,
-            compose_images=run(*self.compose, "config", "--images", text=True,
-                               stdout=subprocess.PIPE).stdout.splitlines(),
+            compose_images=self.compose("config", "--images", text=True,
+                                        stdout=subprocess.PIPE).stdout.splitlines(),
             excluded=["auth.audit_log_entries rows", "_analytics rows", "other databases",
                       "Storage bytes", "role passwords", "host configuration and logs"],
         )
