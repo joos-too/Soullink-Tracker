@@ -25,15 +25,17 @@ auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.
   geprüften Dateien ankam. Für Auth-Audit- und Logflare-Ereignisse ist ein
   stündlicher Löschlauf mit einer Vorlaufzeit von einer Stunde zur
   Siebentagesfrist eingerichtet.
-- Die produktive Datenbank wurde verschlüsselt auf die Hetzner Storage Box
-  gesichert. Eine isolierte Wiederherstellung einschließlich Anmeldung und
+- Die produktive Datenbank wurde verschlüsselt auf eine Hetzner Storage Box BX11
+  mit 1 TB Speicherkapazität gesichert. Der Betreiber hat Tarif, Kapazität,
+  Standort in Deutschland und die Abdeckung durch den Auftragsverarbeitungsvertrag
+  mit Hetzner bestätigt. Eine isolierte Wiederherstellung einschließlich Anmeldung und
   Tracker-Zugriff war erfolgreich. Der Zeitplan sieht alle zwölf Stunden eine
   Sicherung und eine automatische Löschung nach 14 Tagen vor. Die Protokolldaten
   von Auth-Audit und Logflare sind aus dem regulären Sicherungsumfang ausgenommen.
   Siehe [Betriebsdokumentation](../production-operations.md#backup-and-recovery-decisions).
 - Hetzner nennt für Zugriffsprotokolle der Storage Box 14 Tage auf dem Host und
-  zusätzlich ein Jahr im Protokollspeicher. Der konkrete Standort und die
-  vertragliche Abdeckung der gebuchten Storage Box sind zu bestätigen.
+  zusätzlich ein Jahr im Protokollspeicher. Die Anwendung dieser Fristen auf die
+  gebuchte Leistung bleibt zu bestätigen.
   [Hetzner zu Zugriffsprotokollen](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/#logdateien-bei-storage-box-und-storage-share)
 - Uptime Kuma überwacht die Sicherungs- und Löschläufe. Der Betreiber hat die
   Discord-Benachrichtigung bestätigt. Die dokumentierte Anbindung sendet
@@ -48,8 +50,8 @@ auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.
    dokumentieren und den ältesten verbleibenden Ereigniszeitpunkt je Quelle prüfen.
    Nach Ablauf einer vollen Aufbewahrungsperiode auch das Systemjournal und
    verbleibende Dateikopien von Docker, Nginx und rsyslog sowie weitere Ziele prüfen.
-3. Für den Sicherungsspeicher Standort, Zugriff, AVV-Abdeckung und
-   anbieterseitige Protokollfristen bestätigen. Den ersten planmäßigen
+3. Für den Sicherungsspeicher die Zugriffsberechtigungen und die Anwendung der
+   anbieterseitigen Protokollfristen bestätigen. Den ersten planmäßigen
    Sicherungslauf und die tatsächliche Löschung eines vollständigen Sicherungssatzes
    nach 14 Tagen belegen. Ausschluss von aktiven Snapshots prüfen und verbleibende
    Snapshots, manuelle Exporte und Migrationskopien separat erfassen. Bei einer

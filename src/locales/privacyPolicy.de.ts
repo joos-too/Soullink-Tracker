@@ -16,7 +16,7 @@ export const privacyPolicyDe = {
   openPoints: [
     "Für selbst verwaltete Betriebsprotokolle den tatsächlichen Ablauf der siebentägigen Frist je Protokollquelle prüfen. Ältere Dateien, rotierte Kopien und weitere Protokollspeicher in die Prüfung einbeziehen.",
     "Die tatsächliche Löschung der Sicherungssätze nach 14 Tagen bestätigen. Snapshots, manuelle Exporte und Migrationskopien gesondert erfassen. Bei einer Testwiederherstellung prüfen, dass zuvor gelöschte personenbezogene Daten vor Freigabe des Dienstes erneut gelöscht werden.",
-    "Für die genutzte Hetzner Storage Box den konkreten Standort, die Zugriffsberechtigungen, den Umfang des Auftragsverarbeitungsvertrags und die Anwendung der von Hetzner veröffentlichten Protokollfristen auf die gebuchte Leistung bestätigen.",
+    "Für die genutzte Hetzner Storage Box die Zugriffsberechtigungen und die Anwendung der von Hetzner veröffentlichten Protokollfristen auf die gebuchte Leistung bestätigen.",
     "Den Inhalt der Betriebsalarme, den Zugriff auf die Meldungen und deren Aufbewahrung in Uptime Kuma und Discord prüfen.",
     "Die konkreten Leistungs- und Verarbeitungsbedingungen des genutzten Hetzner-SMTP-Dienstes einschließlich Verarbeitungsstandorten und Löschfristen prüfen.",
   ],
@@ -53,7 +53,7 @@ export const privacyPolicyDe = {
         "Hetzner Online GmbH\nIndustriestr. 25\n91710 Gunzenhausen\nDeutschland",
         "Bei Hetzner werden die für den Betrieb erforderlichen Daten verarbeitet, insbesondere technische Verbindungsdaten sowie die auf dem Server gespeicherten Konto- und Tracker-Daten. Rechtsgrundlagen sind Art. 6 Abs. 1 lit. b DSGVO für die Bereitstellung der gewünschten Funktionen und Art. 6 Abs. 1 lit. f DSGVO für den sicheren und zuverlässigen Betrieb. Mit Hetzner haben wir einen Auftragsverarbeitungsvertrag nach Art. 28 DSGVO abgeschlossen.",
         "Für Datenbank, Anmeldung und Echtzeit-Synchronisierung verwenden wir selbst gehostete Supabase-Software. Allein durch diese Verwendung werden Konto- und Tracker-Daten nicht an einen von Supabase betriebenen Cloud-Dienst ausgelagert. Die technische Protokollauswertung mit Vector und Logflare wird ebenfalls selbst betrieben. Für den Versand von System-E-Mails nutzen wir den SMTP-Dienst von Hetzner, wie in Abschnitt 10 beschrieben.",
-        "Verschlüsselte Datenbanksicherungen speichern wir getrennt vom Anwendungsserver in einer Hetzner Storage Box. Details zur Sicherung und Löschung stehen in Abschnitt 11.",
+        "Verschlüsselte Datenbanksicherungen speichern wir getrennt vom Anwendungsserver in einer Hetzner Storage Box mit Standort in Deutschland. Unser Auftragsverarbeitungsvertrag mit Hetzner umfasst auch diesen Sicherungsspeicher. Details zur Sicherung und Löschung stehen in Abschnitt 11.",
       ],
       links: [
         {
