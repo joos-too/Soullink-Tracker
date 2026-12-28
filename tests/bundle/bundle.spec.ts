@@ -385,6 +385,10 @@ test("production login includes registration but defers tracker datasets", async
   await expect(
     page.getByRole("button", { name: "Sign in", exact: true }),
   ).toBeVisible();
+  const statusLink = page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Status page", exact: true });
+  await expect(statusLink).toHaveCount(0);
   expect(
     requested.some((url) =>
       /(?:pokemon|item|location)-data|RegisterPage|TrackerRoute/.test(url),
@@ -395,6 +399,7 @@ test("production login includes registration but defers tracker datasets", async
   );
   await page.getByRole("button", { name: "Register here" }).click();
   await expect(page.locator('input[type="password"]')).toHaveCount(2);
+  await expect(statusLink).toHaveCount(0);
   expect(requested.filter((url) => /\.js(?:\?|$)/.test(url))).toEqual(
     scriptsBeforeRegistration,
   );
@@ -429,6 +434,15 @@ test("production tracker includes search without another JavaScript download", a
   });
   await page.goto(`/tracker/${trackerId}`);
   await expect(page.getByText(tracker.title, { exact: true })).toBeVisible();
+  const statusLink = page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Status page", exact: true });
+  await expect(statusLink).toBeVisible();
+  await expect(statusLink).toHaveAttribute(
+    "href",
+    "https://status.soullink-tracker.de/",
+  );
+  await expect(statusLink).toHaveAttribute("target", "_blank");
   for (const name of ["pokemon-data", "item-data", "location-data"]) {
     expect(requested.some((url) => url.includes(name))).toBe(true);
   }
