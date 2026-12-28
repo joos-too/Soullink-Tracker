@@ -24,9 +24,9 @@ export default function AppFooter({ compact = false }: { compact?: boolean }) {
       </span>
     </a>
   );
-  const legalLinks = (
+  const footerLinks = (
     <nav
-      aria-label={t("footer.legalNavigation")}
+      aria-label={t("footer.navigation")}
       className={`flex min-w-0 gap-y-2 text-sm ${compact ? "flex-wrap justify-end gap-x-4" : "flex-col items-start lg:flex-row lg:flex-wrap lg:gap-x-6"}`}
     >
       <Link to="/legalnotice" className={linkClasses}>
@@ -35,6 +35,16 @@ export default function AppFooter({ compact = false }: { compact?: boolean }) {
       <Link to="/privacypolicy" className={linkClasses}>
         {t("footer.privacyPolicy")}
       </Link>
+      {!compact && (
+        <a
+          href="https://status.soullink-tracker.de/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={linkClasses}
+        >
+          {t("footer.status")}
+        </a>
+      )}
       {showGuestFooterEntry && openConsent && (
         <button type="button" onClick={openConsent} className={linkClasses}>
           {t("privacy.settings")}
@@ -50,11 +60,11 @@ export default function AppFooter({ compact = false }: { compact?: boolean }) {
         ) : (
           <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-4">
             {githubCredit}
-            {legalLinks}
+            {footerLinks}
           </div>
         )}
         {compact ? (
-          legalLinks
+          footerLinks
         ) : (
           <div className="min-w-0 space-y-1 text-right text-[10px] leading-relaxed">
             <p>{t("footer.trademarks")}</p>

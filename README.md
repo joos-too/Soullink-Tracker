@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/joos-too/soullink-tracker/releases"><img src="https://img.shields.io/github/v/release/joos-too/soullink-tracker?style=for-the-badge&color=blue" alt="Release" /></a>&nbsp;
-  <img src="https://status.freakmedialp.de/api/badge/52/uptime?style=for-the-badge" alt="Uptime" />&nbsp;
+  <img src="https://status.soullink-tracker.de/api/badge/3/uptime?style=for-the-badge" alt="Uptime" />&nbsp;
   <a href="https://github.com/joos-too/soullink-tracker/issues"><img src="https://img.shields.io/github/issues/joos-too/soullink-tracker?style=for-the-badge" alt="Issues" /></a>&nbsp;
   <a href="https://github.com/joos-too/soullink-tracker/stargazers"><img src="https://img.shields.io/github/stars/joos-too/soullink-tracker?style=for-the-badge&color=f5c542" alt="Stars" /></a>&nbsp;
   <a href="https://github.com/joos-too/soullink-tracker/graphs/contributors"><img src="https://img.shields.io/github/contributors/joos-too/soullink-tracker?style=for-the-badge" alt="Contributors" /></a>&nbsp;
@@ -92,6 +92,8 @@ Planned for the future:
 | **Backend**  | Supabase · PostgreSQL                |
 | **Build**    | Vite                                 |
 | **Data**     | PokéAPI · PokéWiki                   |
+
+Hosted deployments: [Supabase setup](supabase/Supabase_Setup.md).
 
 ## 🤝 Contributing
 

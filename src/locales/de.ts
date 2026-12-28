@@ -6,9 +6,10 @@ export const de = {
   },
   footer: {
     github: "Auf GitHub ansehen",
-    legalNavigation: "Rechtliche Informationen",
+    navigation: "Footer-Navigation",
     legalNotice: "Impressum",
     privacyPolicy: "Datenschutzerklärung",
+    status: "Statusseite",
     trademarks:
       "Pokémon und alle zugehörigen Namen und Charaktere sind Marken ihrer jeweiligen Eigentümer.",
     copyright:

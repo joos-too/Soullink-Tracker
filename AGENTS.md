@@ -65,6 +65,9 @@ Update the Handbook for any major changes.
 
 ## Environment Notes
 
+- Production deploys from published stable releases. See [release validation and operations](docs/production-operations.md).
+- Same-version production transfers use `scripts/supabase/export-production.sh`, `import-production.sh` and `verify-production-copy.sh` on the respective Docker Compose hosts. Follow the offline cutover procedure in the operations document. The scripts require matching schema/service manifests and migration ledgers, a distinct empty target, and a checksum-verified owner-only transfer archive. Application and Auth rows are restored in one transaction with pre-commit verification. Storage, unsupported Auth features and newly owned sequences require a separately rehearsed scope expansion. The disposable PostgreSQL integration test runs with `bash scripts/supabase/tests/production-copy.integration.sh` and complements a full Supabase rehearsal.
+- Production maintenance uses `scripts/supabase/production_maintenance.py` and opt-in host timers for encrypted database/Auth backups every 12 hours, 14-day offsite expiry and seven-day log retention. Follow the deployment and restore rehearsal in [production operations](docs/production-operations.md). Keep Storage Box recovery identities off the production host, treat the completion marker as part of each backup set, and inventory additional log sinks and provider retention before rollout. The privacy policy remains a draft pending deployment and retention verification.
 - Local development is expected to use the local Supabase stack.
 - Copy `.env.example` to `.env` for local work.
 - Production builds require `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.

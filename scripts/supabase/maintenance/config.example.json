@@ -1,0 +1,16 @@
+{
+  "environment": "production",
+  "system_id": "<recorded-postgres-system-identifier>",
+  "compose_dir": "/srv/supabase",
+  "staging_dir": "/var/lib/soullink-maintenance",
+  "remote": "soullink-backups",
+  "rclone_config": "/etc/soullink-maintenance/rclone.conf",
+  "age_recipients": "/etc/soullink-maintenance/age-recipients.txt",
+  "max_expire_objects": 8,
+  "max_expire_bytes": 10737418240,
+  "warn_remote_bytes": 800000000000,
+  "max_log_rows": 100000,
+  "max_log_bytes": 268435456,
+  "logflare_database": "_supabase",
+  "logflare_tables": []
+}
