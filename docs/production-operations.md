@@ -235,6 +235,74 @@ Confirm that the Down alert reaches the responder and deputy. Send Up again, wai
 
 The hourly `status` job fails when the latest verified recovery point reaches 23 hours or when backup-directory usage reaches `warn_remote_bytes`. It also checks for incomplete uploads and overdue expiry. If the Storage Box holds data outside the backup directory, monitor whole-box capacity separately.
 
+### Monitor internal Supabase services with Uptime Kuma
+
+When [Uptime Kuma](https://github.com/louislam/uptime-kuma) runs on the same rootless Docker daemon as Supabase, merge this snippet into the Compose file in `~/uptime-kuma`. Kuma keeps its default network and joins the existing `supabase_default` network so it can resolve Supabase container names.
+
+```yaml
+services:
+  uptime-kuma:
+    networks:
+      - default
+      - supabase_default
+
+networks:
+  supabase_default:
+    external: true
+```
+
+Apply the change with `docker compose up -d uptime-kuma` from the Kuma Compose directory.
+
+Use the table as a starting point. Before adding the monitors, check the running Supabase stack with `docker compose ps` and compare the container names, ports, and health paths with its Compose configuration. Confirm the public API hostname, API keys, database name, and tenant IDs against the active deployment. Repeat the check after a stack upgrade.
+
+| Monitor   | Kuma type  | Target and settings                                                                                                                                                                 |
+| --------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Envoy     | TCP Port   | Host `supabase-envoy`, port `8000`.                                                                                                                                                 |
+| Auth      | HTTP(s)    | GET `https://supabase.soullink-tracker.de/auth/v1/health` with the full public API key in the `apikey` header.                                                                      |
+| REST      | HTTP(s)    | GET `https://supabase.soullink-tracker.de/rest/v1/trackers?select=id&limit=0` with the same `apikey` header.                                                                        |
+| Storage   | HTTP(s)    | GET `https://supabase.soullink-tracker.de/storage/v1/version`.                                                                                                                      |
+| Realtime  | HTTP(s)    | GET `http://realtime-dev.supabase-realtime:4000/api/tenants/realtime-dev/health` with `Authorization: Bearer <ANON_KEY-JWT>`. Use the legacy anon JWT for this direct health check. |
+| Studio    | HTTP(s)    | GET `http://supabase-studio:3000/api/platform/profile`.                                                                                                                             |
+| Analytics | HTTP(s)    | GET `http://supabase-analytics:4000/health` using plain HTTP. Expect status `200`.                                                                                                  |
+| Postgres  | PostgreSQL | `postgres://kuma_monitor:<password>@supabase-db:5432/postgres` with query `SELECT 1`.                                                                                               |
+| Supavisor | PostgreSQL | `postgres://kuma_monitor.<tenant-id>:<password>@supabase-pooler:6543/postgres` with query `SELECT 1`. Use the active `POOLER_TENANT_ID` for `<tenant-id>`.                          |
+
+#### Set up and verify the Kuma database role
+
+The Postgres and Supavisor monitors both run `SELECT 1`. Use a dedicated `kuma_monitor` login with `CONNECT` on the monitored database, no role memberships, and no grants on application or Auth objects. From the Supabase Compose directory, open an admin session.
+
+```bash
+docker compose exec db psql -X -U supabase_admin -d postgres
+```
+
+For a new installation, run `CREATE ROLE kuma_monitor;` first. Run the following in `psql` for both new and existing roles.
+
+```sql
+ALTER ROLE kuma_monitor
+  LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+
+GRANT CONNECT ON DATABASE postgres TO kuma_monitor;
+
+SELECT granted.rolname AS granted_role
+FROM pg_auth_members AS membership
+JOIN pg_roles AS granted ON granted.oid = membership.roleid
+WHERE membership.member = 'kuma_monitor'::regrole;
+```
+
+Expect zero rows from the membership query. If it returns a membership, revoke it with `REVOKE role_name FROM kuma_monitor;` using the listed role name. Use `\password kuma_monitor` to set or rotate the password interactively, then update both monitors in Kuma. The tenant suffix belongs in the Supavisor connection string. [PostgreSQL role attributes](https://www.postgresql.org/docs/17/role-attributes.html), [Supavisor connection settings](https://supabase.com/docs/guides/self-hosting/accessing-postgres)
+
+Run these checks in the admin session. Expect `SELECT 1` to succeed and both table queries to fail with `permission denied`. The table checks return no rows even if a grant is present.
+
+```sql
+SET ROLE kuma_monitor;
+SELECT 1;
+SELECT * FROM public.trackers LIMIT 0;
+SELECT * FROM auth.users LIMIT 0;
+RESET ROLE;
+```
+
+If either table query succeeds, inspect its grants with `\dp public.trackers` or `\dp auth.users` and remove unnecessary grants to `kuma_monitor`. Grants to `PUBLIC` apply to every role, so review their effect on other Supabase services before changing them. Then confirm that both Kuma monitors pass a fresh check to verify actual authentication and query execution on both paths. [PostgreSQL privileges](https://www.postgresql.org/docs/17/ddl-priv.html)
+
 ### Restore an encrypted set
 
 1. Select the payload with a matching `.complete` marker. Download it with the recovery account to a private, unsnapshotted directory. Verify the SHA-256 against the digest in its name before decrypting. Run `age --decrypt --identity /secure/recovery-key --output backup.tar "$archive"` and extract into an empty mode-700 directory with a restrictive umask. Expect `database.dump`, `roles.sql`, and `manifest.json`.
