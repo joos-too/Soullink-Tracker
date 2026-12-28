@@ -1,13 +1,13 @@
 name: Deploy production
 
 on:
-  push:
-    branches:
-      - master
-  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions: {}
 
 concurrency:
-  group: deploy-production
+  group: ${{ github.event.release.prerelease && github.run_id || 'deploy-production' }}
   cancel-in-progress: false
 
 jobs:
@@ -15,14 +15,28 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    if: github.event.release.draft == false && github.event.release.prerelease == false
+    outputs:
+      commit: ${{ steps.validate.outputs.commit }}
     steps:
-      - name: Require master branch
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/heads/master
+          fetch-depth: 0
+      - name: Validate published release against origin
+        id: validate
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" != "refs/heads/master" ]]; then
-            echo "The production deployment workflow must run from the master branch." >&2
-            exit 1
-          fi
+          set -Eeuo pipefail
+          tag=$(jq -er 'select(.action == "published" and .release.draft == false and .release.prerelease == false) | .release.tag_name | strings | select(length > 0 and (test("[[:cntrl:]]") | not))' "$GITHUB_EVENT_PATH")
+          ref="refs/tags/$tag"
+          git check-ref-format "$ref"
+          [[ "$GITHUB_REF" == "$ref" && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags origin "+$ref:refs/validated/release" '+refs/heads/master:refs/remotes/origin/master'
+          commit=$(git rev-parse --verify 'refs/validated/release^{commit}')
+          [[ "$commit" == "$GITHUB_SHA" ]]
+          git merge-base --is-ancestor "$commit" refs/remotes/origin/master
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
   build-config:
     needs: validate-ref
@@ -62,17 +76,31 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: FreakMediaLP/Workflows/.github/workflows/build-docker.yml@v3
-    with:
-      version: latest
-      cleanup: true
-      keep-versions: 3
-      build-args: |
-        VITE_SUPABASE_URL=${{ needs.build-config.outputs.supabase_url }}
-        VITE_SUPABASE_ANON_KEY=${{ needs.build-config.outputs.supabase_anon_key }}
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.validate-ref.outputs.commit }}
+          persist-credentials: false
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v5
+        id: image
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/joos-too/soullink-tracker:${{ needs.validate-ref.outputs.commit }}
+          build-args: |
+            VITE_SUPABASE_URL=${{ needs.build-config.outputs.supabase_url }}
+            VITE_SUPABASE_ANON_KEY=${{ needs.build-config.outputs.supabase_anon_key }}
 
   deploy:
-    needs: [build]
+    needs: [validate-ref, build]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -84,6 +112,18 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.validate-ref.outputs.commit }}
+          persist-credentials: false
+
+      - name: Verify release artifacts before migration
+        shell: bash
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
 
       - name: Deploy production database migrations
         uses: ./.github/actions/deploy-supabase-migrations
@@ -106,8 +146,8 @@ jobs:
           ssh-known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
           remote-path: ${{ vars.DEPLOY_PATH }}
           compose-project: production
-          image-tag: latest
+          image-tag: ${{ needs.validate-ref.outputs.commit }}@${{ needs.build.outputs.digest }}
           app-port: ${{ vars.APP_PORT }}
           registry-username: ${{ github.actor }}
           registry-password: ${{ github.token }}
-          cleanup: "true"
+          cleanup: "false"

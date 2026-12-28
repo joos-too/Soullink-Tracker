@@ -32,7 +32,7 @@ The local database is initialized from the migrations and seed data in
 
 ## Hosted deployment
 
-Follow the [staging](supabase/Supabase_Staging.md) or [production](supabase/Supabase_Production.md) setup runbook.
+Staging deploys from the `staging` branch or by manual dispatch. Production deploys when a stable GitHub Release is published for a commit reachable from `master`. Follow the [staging runbook](supabase/Supabase_Staging.md) or [production runbook](supabase/Supabase_Production.md) for setup and deployment.
 
 ## 📦 Available Commands
 

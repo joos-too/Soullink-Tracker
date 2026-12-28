@@ -127,7 +127,11 @@ Never put database URLs, service-role keys, or exports and reports containing us
 
 Use the [staging runbook](Supabase_Staging.md) or the [production runbook](Supabase_Production.md) for host setup, environment variables, deployment and verification. For host proxy configuration, see [Nginx for Supabase and staging Mailpit](Nginx_Setup.md).
 
-Promote releases through a `staging` to `master` pull request. Once a migration reaches either hosted database, preserve its SQL file and add a new forward migration for further changes.
+Staging deploys on pushes to `staging` or by manual dispatch and uses the `staging` image tag. Promote releases through a `staging` to `master` pull request, then publish a stable GitHub Release whose tag resolves to a commit reachable from `master`. Production deploys the built image by registry digest. See the [release and cutover notes](../docs/production-operations.md).
+
+Both workflows build the frontend before changing the hosted environment. The environment-bound deployment job applies pending migrations and rolls out the frontend. The protected `production` GitHub Environment gates production deployment and records it in GitHub's deployment history. Keep SSH and database credentials in the corresponding GitHub Environment and remove repository-level copies after configuring both environments.
+
+The migration action checks the database's environment marker, rejects divergent migration history and verifies the exact history after applying pending migrations. Once a migration reaches either hosted database, preserve its SQL file and add a new forward migration for further changes.
 
 ### Staging deployment reset
 

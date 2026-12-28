@@ -1,6 +1,6 @@
 # Datenschutzerklärung: Recherche und offene Betriebsangaben
 
-Stand: 18. Oktober 2026. Der deutsche Entwurf wird unter `/privacypolicy` angezeigt,
+Stand: 27. Dezember 2026. Der deutsche Entwurf wird unter `/privacypolicy` angezeigt,
 auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.de.ts`.
 
 ## Zugrunde gelegter Betrieb
@@ -8,44 +8,91 @@ auch bei englischer Oberflächensprache. Textquelle: `src/locales/privacyPolicy.
 - Laut Betreiber laufen Frontend, Datenbank und Authentifizierung auf dem eigenen
   Hetzner-Server mit Standort in Deutschland. Ein Auftragsverarbeitungsvertrag
   mit Hetzner ist abgeschlossen. Diese Angaben wurden am 18. Oktober 2026 bestätigt.
-- Für System-E-Mails wird laut Betreiber der SMTP-Dienst von Hetzner verwendet.
-  Die frühere Annahme eines selbst betriebenen SMTP-Servers entfällt. Der genaue
-  SMTP-Tarif, dessen Verarbeitungsstandorte und Löschfristen sind damit noch nicht
-  bestätigt; der Standort des App-Servers belegt diese Angaben nicht.
-- Die Projektanleitung aktiviert Supabase Logs & Analytics mit einem separaten
-  Compose-Override. Die offizielle Konfiguration verwendet Vector zur Sammlung
-  von Container-Protokollen und Logflare mit einem eigenen PostgreSQL-Backend.
-  Eine Auslagerung zu BigQuery ist eine gesonderte, hier nicht unterstellte Option.
+- Der Betreiber hat das Hetzner-Webhosting (Produktgruppe S, M, L oder XL) als
+  Quelle des SMTP-Dienstes für System-E-Mails bestätigt. Hetzner nennt Nürnberg
+  als Webhosting-Standort und eine Frist von sieben Tagen für
+  Mailserver-Protokolle. [Hetzner zu Standorten und Protokollen](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/)
+- Im Produktionsbetrieb sammelt Vector Dienstprotokolle. Logflare speichert die
+  Ereignisse in PostgreSQL in der Datenbank `_supabase`. Die Löschvorschau erfasste
+  neun Logflare-Ereignistabellen und die Auth-Audit-Tabelle.
 - Die Standard-Vector-Konfiguration erfasst unter anderem Anfragezeitpunkte,
   Pfade, Methoden, Antwortstatus, User-Agent, Referrer und Verbindungsadressen.
   Authentifizierungsprotokolle übernehmen dienstabhängige strukturierte Felder.
-- Konkrete Löschfristen des Produktionsservers wurden nicht geprüft. Cloud-Tarife
-  und deren Log-Aufbewahrungsfristen gelten nicht automatisch für Selbsthosting.
-  Der Compose-Override legt keine einheitliche Aufbewahrungsfrist für sämtliche
-  Protokolle fest. Deshalb verspricht der Entwurf weder sieben Tage noch eine
-  andere unbestätigte automatische Löschung.
-- Verwaltete Supabase-Cloud-Backups und PITR sind keine automatisch mitgelieferte
-  Leistung des selbst gehosteten Stacks. Der Betreiber kennt bisher kein zusätzlich
-  eingerichtetes regelmäßiges Backup-Verfahren. Das beweist nicht die Abwesenheit
-  manueller Exporte, Migrationssicherungen oder Hetzner-Snapshots.
+- Der Rootless-Docker-Daemon und der Host-Reverse-Proxy Nginx schreiben in das
+  Systemjournal. Für das Journal sind sechs Tage Aufbewahrung und stündliche
+  Rotation eingestellt. Der Betreiber bestätigte, dass der neue Nginx-Testzugriff
+  nach dem rsyslog-Filter im Journal und ohne zusätzlichen Eintrag in den
+  geprüften Dateien ankam. Für Auth-Audit- und Logflare-Ereignisse ist ein
+  stündlicher Löschlauf mit einer Vorlaufzeit von einer Stunde zur
+  Siebentagesfrist eingerichtet.
+- Die produktive Datenbank wurde verschlüsselt auf eine Hetzner Storage Box BX11
+  mit 1 TB Speicherkapazität gesichert. Der Betreiber hat Tarif, Kapazität,
+  Standort in Deutschland und die Abdeckung durch den Auftragsverarbeitungsvertrag
+  mit Hetzner bestätigt. Auf Betreiberseite hat nur der Verantwortliche
+  persönlichen Zugriff, der Sicherungsdienst verwendet einen eigenen
+  Übertragungsschlüssel. Eine isolierte Wiederherstellung einschließlich Anmeldung
+  und Tracker-Zugriff war erfolgreich. Der Zeitplan sieht alle zwölf Stunden eine
+  Sicherung und eine automatische Löschung nach 14 Tagen vor. Die Protokolldaten
+  von Auth-Audit und Logflare sind aus dem regulären Sicherungsumfang ausgenommen.
+  Siehe [Betriebsdokumentation](../production-operations.md#backup-and-recovery-decisions).
+- Hetzner nennt für Zugriffsprotokolle der Produktgruppe Storage Box 14 Tage auf
+  dem Host und zusätzlich ein Jahr im Protokollspeicher. Die Produktgruppe deckt
+  die bestätigte BX11 ab. Die Fristen sind Anbieterangaben. Ob Hetzner die
+  Protokolle im internen System tatsächlich fristgerecht entfernt, kann der
+  Betreiber über die Storage Box nicht selbst kontrollieren. Bei einer
+  abweichenden Vereinbarung oder Bedarf an einem individuellen Nachweis kann der
+  Betreiber Hetzner um eine schriftliche Bestätigung bitten.
+  [Hetzner zu Zugriffsprotokollen](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/#logdateien-bei-storage-box-und-storage-share)
+- Uptime Kuma überwacht die Sicherungs- und Löschläufe. Der Betreiber hat
+  bestätigt, dass die Discord-Betriebsalarme keine geschützten Inhalte enthalten.
+  Die dokumentierte Anbindung sendet technische Statusmeldungen zum jeweiligen
+  Lauf. Zugriff und Aufbewahrung dieser Meldungen werden in der Betriebsdokumentation
+  erfasst.
+
+## SMTP-Prüfung für Hetzner-Webhosting
+
+- Die [Webhosting-Servicevereinbarung](https://www.hetzner.com/de/legal/webhosting/)
+  umfasst SMTP. Die [Anleitung zur Mailkonto-Konfiguration](https://docs.hetzner.com/de/managed/email/set-up-email-account/setting-up-an-email-account/)
+  nennt `mail.your-server.de` als Postausgangsserver für Webhosting und Managed
+  Server. Der Hostname allein unterscheidet die beiden Produktgruppen daher nicht.
+- Hetzner betreibt Webhosting in Nürnberg und speichert dessen Sicherungen
+  innerhalb der EU. Die Mailserver-Protokolle werden nach sieben Tagen automatisch
+  gelöscht. In konsoleH lassen sich Zustellvorgänge für bis zu sieben Tage
+  einsehen. [Hetzner zu Standorten und Protokollen](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/) · [Hetzner zu Maillogs](https://docs.hetzner.com/de/managed/email/maillogs-mailsystem/)
+- Bei vorübergehenden Zustellfehlern versucht Hetzner die Zustellung später
+  erneut. In der Maillog-Dokumentation steht keine Höchstdauer für die
+  Zwischenspeicherung der Nachricht. Die Siebentagesfrist betrifft die Protokolle.
+  Hetzner nennt separat 14 Tage für Webhosting-Sicherungen, aus denen sich auch
+  E-Mails in Postfächern wiederherstellen lassen. [Hetzner zu Wiederherstellungen](https://docs.hetzner.com/de/managed/administration-on-konsoleh/backup/)
+- Der vorliegende AV-Vertrag knüpft in § 1 Abs. 1 an den jeweiligen Hauptvertrag
+  an. Anlage 1 erfasst Kommunikationsdaten einschließlich E-Mail. Der Betreiber
+  hat denselben Auftraggeber für den AV-Vertrag und das Webhosting bestätigt.
+  SMTP gehört zur Webhosting-Leistung und ist damit bei der Verarbeitung im
+  Auftrag vom AV-Vertrag erfasst. [Hetzner zum AV-Vertrag](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/)
+- Der AV-Vertrag und die geprüfte Produktdokumentation nennen keine maximale
+  Warteschlangendauer. Der Entwurf nennt deshalb die erfolgreiche Zustellung oder
+  das endgültige Ende der Zustellversuche als Kriterium für die Dauer der
+  Zwischenspeicherung. Eine konkrete Höchstdauer ergänzen, sobald Hetzner sie für
+  den eingesetzten Dienst bestätigt. [Art. 13 Abs. 2 Buchst. a DSGVO](https://eur-lex.europa.eu/eli/reg/2016/679/oj/de) · [Leitlinien zur Transparenz, Anhang](https://www.datenschutz-bayern.de/datenschutzreform2018/wp260rev01_de.pdf#page=49)
 
 ## Vor einer abschließenden Veröffentlichung bestätigen
 
-1. Konkreten Hetzner-SMTP-Dienst und dessen Verarbeitungsstandorte sowie die
-   Abdeckung der genutzten Leistungen durch den abgeschlossenen AVV prüfen.
-2. Versionen und konkrete Retention/Löschmechanismen von Logflare, PostgreSQL/Auth,
-   Docker, Reverse Proxy/Webserver und SMTP prüfen; Fristen festlegen und technisch
-   durchsetzen. Auth-Auditdaten und Docker-Logs sind nicht mit dem Bild-Cache oder
-   einem einzigen Logflare-Speicher gleichzusetzen.
-3. Bestehende Backups, Snapshots und frühere Migrationskopien inventarisieren und
-   gegebenenfalls deren Löschfristen ergänzen.
-4. Die Erforderlichkeit der jeweiligen dauerhaften lokalen Einstellungen prüfen.
+1. Einen ausgeführten produktiven Löschlauf für die zehn Datenbank-Protokollquellen
+   dokumentieren und den ältesten verbleibenden Ereigniszeitpunkt je Quelle prüfen.
+   Nach Ablauf einer vollen Aufbewahrungsperiode auch das Systemjournal und
+   verbleibende Dateikopien von Docker, Nginx und rsyslog sowie weitere Ziele prüfen.
+2. Den ersten planmäßigen Sicherungslauf und die tatsächliche Löschung eines vollständigen Sicherungssatzes
+   nach 14 Tagen belegen. Ausschluss von aktiven Snapshots prüfen und verbleibende
+   Snapshots, manuelle Exporte und Migrationskopien separat erfassen. Bei einer
+   Wiederherstellung mit einem vor der Löschung gesicherten Testkonto die erneute
+   Löschung vor Wiederfreigabe prüfen.
+3. Die Erforderlichkeit der jeweiligen dauerhaften lokalen Einstellungen prüfen.
    Für die zeitliche Nachvollziehbarkeit der Bildentscheidung die tatsächlichen
    Deployment- und Rollback-Zeitpunkte mit dem ausgelieferten Commit dokumentieren
    und ältere Texte und Dialogabläufe erhalten (siehe unten).
 
-Der Entwurf dokumentiert diese Unsicherheiten sichtbar. Er ändert keine
-Server-Konfiguration, Log-Aufbewahrung, Backup-Verfahren oder Einwilligungsdaten.
+Der Entwurf unterscheidet den eingerichteten Betrieb von der noch ausstehenden
+Prüfung der tatsächlichen Löschung und der vertraglichen Bedingungen.
 
 ## GitHub-Bildabrufe: DPF-Prüfung vom 18. Oktober 2026
 
@@ -116,12 +163,10 @@ Server-Konfiguration, Log-Aufbewahrung, Backup-Verfahren oder Einwilligungsdaten
 - [Europäische Kommission: geltende Angemessenheitsbeschlüsse](https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/adequacy-decisions_en)
 - [Hetzner: Impressum](https://www.hetzner.com/de/legal/legal-notice/)
 - [Hetzner: Datenschutz und Auftragsverarbeitung](https://docs.hetzner.com/de/general/company-and-policy/data-protection-at-hetzner/)
+- [Discord: Datenschutzerklärung und Aufbewahrung](https://discord.com/privacy)
 - [DSGVO, insbesondere Art. 6, 7, 13, 15–22, 28 und 44 ff.](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=de)
 - [DSK: Orientierungshilfe Digitale Dienste, insbesondere Randnummern 84–85](https://www.datenschutzkonferenz-online.de/media/oh/OH_Digitale_Dienste.pdf)
 - [§ 25 TDDDG](https://www.gesetze-im-internet.de/ttdsg/__25.html)
 
 Die recherchierten Upstream-Konfigurationen beschreiben Standards, nicht den
 ausgelesenen Istzustand des Produktionsservers.
-Die Hetzner-Dokumentation nennt für Webhosting und Managed Server eigene
-Aufbewahrungsfristen. Diese werden ohne Bestätigung des eingesetzten SMTP-Produkts
-nicht als Fristen für den konkreten Systemmail-Versand übernommen.

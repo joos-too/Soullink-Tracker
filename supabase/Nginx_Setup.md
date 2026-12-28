@@ -6,6 +6,8 @@ Use this section for either environment. The examples assume host Nginx on Debia
 
 Create an environment-specific site file (for example, `/etc/nginx/sites-available/supabase-staging`). Use the frontend's published `APP_PORT` and Kong's host HTTP port. Keep the public Auth and REST paths intact when forwarding to Kong. Realtime also requires the WebSocket upgrade headers.
 
+Set `<maintenance-dir>` to the absolute host path mounted at `/maintenance` by the [frontend Compose file](../docker-compose.yml). It defaults to `./maintenance` relative to the Compose file, and `MAINTENANCE_DIR` can override it. The frontend container copies the maintenance page and its fonts there at startup. The host Nginx worker needs read access to those files.
+
 ```nginx
 server {
     listen 443 ssl;
@@ -14,8 +16,27 @@ server {
     ssl_certificate /<path-to-frontend-fullchain>;
     ssl_certificate_key /<path-to-frontend-private-key>;
 
+    error_page 502 503 504 /maintenance.html;
+
+    location = /maintenance.html {
+        root <maintenance-dir>;
+        internal;
+    }
+
+    location /fonts/ {
+        proxy_pass http://127.0.0.1:<app-port>;
+        proxy_intercept_errors on;
+        error_page 502 503 504 = @maintenance_fonts;
+    }
+
+    location @maintenance_fonts {
+        root <maintenance-dir>;
+        try_files $uri =404;
+    }
+
     location / {
         proxy_pass http://127.0.0.1:<app-port>;
+        proxy_intercept_errors on;
         proxy_http_version 1.1;
         proxy_set_header Host              $host;
         proxy_set_header X-Real-IP         $remote_addr;
@@ -71,13 +92,14 @@ sudo ln -s "/etc/nginx/sites-available/$site" "/etc/nginx/sites-enabled/$site"
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-After deployment, open the frontend over HTTPS and verify Studio access at the API hostname with the stack's dashboard credentials. Check the API route through the proxy:
+After deployment, open the frontend over HTTPS and verify Studio access at the API hostname with the stack's dashboard credentials. Check the font and API routes through the proxy.
 
 ```bash
+curl -I 'https://<frontend-host>/fonts/Roboto-VariableFont.woff2'
 curl -I 'https://<api-host>/auth/v1/'
 ```
 
-Expect HTTP 401 from the unauthenticated gateway request. Verify authenticated requests and Realtime with the final checks in the [staging](Supabase_Staging.md) or [production](Supabase_Production.md) runbook.
+Expect HTTP 200 with `Content-Type: font/woff2` for the font and HTTP 401 from the unauthenticated gateway request. Verify authenticated requests and Realtime with the final checks in the [staging](Supabase_Staging.md) or [production](Supabase_Production.md) runbook.
 
 ## Staging Mailpit inbox
 

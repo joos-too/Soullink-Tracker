@@ -1,0 +1,10 @@
+[Unit]
+Description=Expire Supabase Auth and configured Logflare logs hourly
+
+[Timer]
+OnCalendar=*-*-* *:50:00 UTC
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
