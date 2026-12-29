@@ -63,6 +63,8 @@ export const en = {
     fallenPokemon: "Lost",
     completedBadge: "Completed",
     progressFallback: "No gyms cleared",
+    customCapsDone_one: "{{count}} arena cleared",
+    customCapsDone_other: "{{count}} arenas cleared",
     privateTracker: "Private tracker",
     publicTracker: "Public tracker",
     rulesetEditor: "Edit rulesets",
@@ -118,6 +120,21 @@ export const en = {
       editTitle: "Edit Pokémon",
     },
     createTracker: {
+      customCaps: {
+        arena: "Arena caps",
+        rival: "Rival caps",
+        arenaName: "Arena",
+        rivalName: "Rival",
+        location: "Location",
+        level: "Level",
+        row: "Cap {{count}}",
+        addArena: "Add arena",
+        addRival: "Add rival",
+        moveUp: "Move up",
+        moveDown: "Move down",
+        remove: "Remove cap",
+        required: "Add at least one arena cap and fill in every field.",
+      },
       badge: "New tracker",
       title: "Create your tracker",
       versionLabel: "Game version",
@@ -416,6 +433,11 @@ export const en = {
     noTrackerSelected: {
       title: "No tracker selected.",
       description: "Choose a tracker on the home page or create a new one.",
+    },
+    unsupportedTrackerGame: {
+      title: "Unsupported game version",
+      description:
+        "This tracker uses a game version this app does not recognize.",
     },
     publicReadOnlyNotice:
       "Public tracker: editing is disabled unless you log in and are a member. This view is read-only.",
@@ -888,6 +910,7 @@ export const en = {
   },
   gameData: {
     games: {
+      custom: "Custom",
       gen1_rb: "Pokémon Red / Blue",
       gen1_y: "Pokémon Yellow",
       gen2_gs: "Pokémon Gold / Silver",

@@ -14,6 +14,7 @@ import ItemStats from "@/src/components/widgets/ItemStats.tsx";
 import DeathCounter from "@/src/components/widgets/DeathCounter.tsx";
 import LegendaryTracker from "@/src/components/widgets/LegendaryTracker.tsx";
 interface InfoPanelProps {
+  isCustom?: boolean;
   playerNames: string[];
   playerColors: string[];
   levelCaps: LevelCap[];
@@ -43,6 +44,7 @@ interface InfoPanelProps {
 }
 
 const InfoPanel: React.FC<InfoPanelProps> = ({
+  isCustom = false,
   playerNames,
   playerColors,
   levelCaps,
@@ -70,6 +72,7 @@ const InfoPanel: React.FC<InfoPanelProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-4">
           <Progress
+            isCustom={isCustom}
             levelCaps={levelCaps}
             rivalCaps={rivalCaps}
             runStartedAt={runStartedAt}
@@ -77,6 +80,7 @@ const InfoPanel: React.FC<InfoPanelProps> = ({
             hardcoreModeEnabled={hardcoreModeEnabled}
           />
           <RunStats
+            isCustom={isCustom}
             stats={stats}
             levelCaps={levelCaps}
             gameVersion={gameVersion}
@@ -91,6 +95,7 @@ const InfoPanel: React.FC<InfoPanelProps> = ({
         </div>
 
         <Levelcaps
+          isCustom={isCustom}
           levelCaps={levelCaps}
           rivalCaps={rivalCaps}
           onLevelCapToggle={onLevelCapToggle}

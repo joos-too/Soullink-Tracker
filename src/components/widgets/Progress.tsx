@@ -2,10 +2,14 @@ import React from "react";
 import type { GameVersion, LevelCap, RivalCap } from "@/src/types/domain.ts";
 import { BadgeImage } from "@/src/components/images/GameImages.tsx";
 import { getLocalizedArenaLabel } from "@/src/services/gameLocalization.ts";
-import { computeWeightedProgress } from "@/src/utils/progressWeights.ts";
+import {
+  computeCustomProgress,
+  computeWeightedProgress,
+} from "@/src/utils/progressWeights.ts";
 import { useTranslation } from "react-i18next";
 
 interface ProgressProps {
+  isCustom?: boolean;
   levelCaps: LevelCap[];
   rivalCaps: RivalCap[];
   runStartedAt?: number;
@@ -14,6 +18,7 @@ interface ProgressProps {
 }
 
 const Progress: React.FC<ProgressProps> = ({
+  isCustom = false,
   levelCaps,
   rivalCaps,
   runStartedAt,
@@ -24,10 +29,12 @@ const Progress: React.FC<ProgressProps> = ({
   const versionId = gameVersion?.id;
   const challengeComplete =
     levelCaps.length > 0 && levelCaps.every((cap) => cap.done);
-  const weightedProgress = computeWeightedProgress(levelCaps, rivalCaps);
-  const totalMilestones = weightedProgress.rawTotal;
-  const completedMilestones = weightedProgress.rawCompleted;
-  const progressPct = weightedProgress.pct;
+  const progress = isCustom
+    ? computeCustomProgress(levelCaps)
+    : computeWeightedProgress(levelCaps, rivalCaps);
+  const totalMilestones = progress.rawTotal;
+  const completedMilestones = progress.rawCompleted;
+  const progressPct = progress.pct;
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-300 dark:border-gray-700 overflow-hidden">
@@ -46,24 +53,23 @@ const Progress: React.FC<ProgressProps> = ({
               );
             }
 
-            const arenaLabel = getLocalizedArenaLabel(
-              t,
-              versionId,
-              next.id,
-              next.arena,
-            );
+            const arenaLabel = isCustom
+              ? next.arena
+              : getLocalizedArenaLabel(t, versionId, next.id, next.arena);
 
             return (
               <div className="flex items-center justify-center px-3 gap-x-4">
-                <BadgeImage
-                  arenaLabel={next.arena}
-                  posIndex={Math.max(
-                    levelCaps.findIndex((cap) => cap.id === next.id),
-                    0,
-                  )}
-                  badgeSet={gameVersion?.badgeSet}
-                  className="w-14 h-14 sm:w-16 sm:h-16 object-contain"
-                />
+                {!isCustom && (
+                  <BadgeImage
+                    arenaLabel={next.arena}
+                    posIndex={Math.max(
+                      levelCaps.findIndex((cap) => cap.id === next.id),
+                      0,
+                    )}
+                    badgeSet={gameVersion?.badgeSet}
+                    className="w-14 h-14 sm:w-16 sm:h-16 object-contain"
+                  />
+                )}
                 <div className="flex flex-col items-center">
                   <div className="flex flex-wrap justify-center items-baseline gap-x-1">
                     <span>{t("tracker.infoPanel.activeLabel")}</span>

@@ -1,5 +1,10 @@
-import type { AppState, Stats } from "@/src/types/domain.ts";
-import { GAME_VERSIONS } from "@/src/data/game-versions.ts";
+import type {
+  AppState,
+  LevelCap,
+  RivalCap,
+  Stats,
+} from "@/src/types/domain.ts";
+import { resolveTrackerGame } from "@/src/services/trackerGame.ts";
 import { DEFAULT_RULES, DEFAULT_RULESET_ID } from "@/src/data/rulesets.ts";
 
 export const PLAYER1_COLOR = "#cf5930";
@@ -69,8 +74,6 @@ export const sanitizeTags = (tags?: unknown): string[] => {
   return normalized;
 };
 
-const DEFAULT_GAME_VERSION_ID = "gen5_bw";
-
 const DEFAULT_PLAYER_NAME_SET: string[] = [];
 
 export const INITIAL_STATE: AppState = {
@@ -94,13 +97,34 @@ export const INITIAL_STATE: AppState = {
   runStartedAt: Date.now(),
 };
 
+export interface CustomTrackerCaps {
+  levelCaps: Pick<LevelCap, "arena" | "level">[];
+  rivalCaps: (Pick<RivalCap, "location" | "level"> & { rival: string })[];
+}
+
+/** Validates the editable fields before assigning cap IDs and progress. */
+export function hasValidCustomCaps(caps?: CustomTrackerCaps): boolean {
+  return Boolean(
+    caps?.levelCaps.length &&
+    caps.levelCaps.every(({ arena, level }) => arena.trim() && level.trim()) &&
+    caps.rivalCaps.every(
+      ({ rival, location, level }) =>
+        rival.trim() && location.trim() && level.trim(),
+    ),
+  );
+}
+
+/** Builds empty state or initial state for an explicitly selected game. */
 export const createInitialState = (
-  gameVersionId: string = DEFAULT_GAME_VERSION_ID,
+  gameVersionId?: string,
   playerNames?: string[],
   ruleset?: { id?: string; rules?: string[] },
+  customCaps?: CustomTrackerCaps,
 ): AppState => {
-  const gameVersion =
-    GAME_VERSIONS[gameVersionId] || GAME_VERSIONS[DEFAULT_GAME_VERSION_ID];
+  const game = resolveTrackerGame(gameVersionId);
+  if (gameVersionId !== undefined && game.kind === "unknown") {
+    throw new Error(`Unsupported tracker game version: ${gameVersionId}`);
+  }
   const base = JSON.parse(JSON.stringify(INITIAL_STATE)) as AppState;
   const normalizedNames = sanitizePlayerNames(playerNames);
   const normalizedRules = sanitizeRules(
@@ -111,11 +135,30 @@ export const createInitialState = (
   base.rules = normalizedRules.length > 0 ? normalizedRules : DEFAULT_RULES;
   base.rulesetId = ruleset?.id || DEFAULT_RULESET_ID;
   base.stats = ensureStatsForPlayers(base.stats, normalizedNames.length);
-  base.levelCaps = gameVersion.levelCaps.map((cap) => ({
+  const caps =
+    game.kind === "official"
+      ? game.version
+      : game.kind === "custom" && customCaps
+        ? {
+            levelCaps: customCaps.levelCaps.map((cap, index) => ({
+              id: index + 1,
+              arena: cap.arena.trim(),
+              level: cap.level.trim(),
+            })),
+            rivalCaps: customCaps.rivalCaps.map((cap, index) => ({
+              id: index + 1,
+              rival: cap.rival.trim(),
+              location: cap.location.trim(),
+              level: cap.level.trim(),
+            })),
+          }
+        : INITIAL_STATE;
+
+  base.levelCaps = caps.levelCaps.map((cap) => ({
     ...cap,
     done: false,
   }));
-  base.rivalCaps = gameVersion.rivalCaps.map((cap) => ({
+  base.rivalCaps = caps.rivalCaps.map((cap) => ({
     ...cap,
     done: false,
     revealed: false,
@@ -132,6 +175,7 @@ export const resetTrackerState = (
   gameVersionId: string,
 ): AppState => {
   const base = createInitialState(gameVersionId, previous.playerNames);
+  const isCustom = resolveTrackerGame(gameVersionId).kind === "custom";
   return {
     ...previous,
     team: base.team,
@@ -139,9 +183,12 @@ export const resetTrackerState = (
     graveyard: base.graveyard,
     fossils: base.fossils,
     items: base.items,
-    levelCaps: base.levelCaps,
-    rivalCaps: base.rivalCaps.map((cap) => ({
+    levelCaps: isCustom
+      ? previous.levelCaps.map((cap) => ({ ...cap, done: false }))
+      : base.levelCaps,
+    rivalCaps: (isCustom ? previous.rivalCaps : base.rivalCaps).map((cap) => ({
       ...cap,
+      done: false,
       revealed:
         previous.rivalCaps.find((saved) => saved.id === cap.id)?.revealed ??
         false,

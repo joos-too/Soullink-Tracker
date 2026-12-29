@@ -9,7 +9,11 @@ import {
   DEFAULT_RULES,
 } from "@/src/data/rulesets";
 import { sanitizeRules } from "@/src/services/init";
-import { createTracker, TrackerOperationError } from "@/src/services/trackers";
+import {
+  createTracker,
+  TrackerOperationError,
+  type CreateTrackerFormValues,
+} from "@/src/services/trackers";
 import { useAppSession } from "./AppSession";
 
 export default function HomeRoute() {
@@ -42,14 +46,9 @@ export default function HomeRoute() {
     navigate(`/tracker/${trackerId}`);
   };
 
-  const handleCreateTrackerSubmit = async (payload: {
-    title: string;
-    playerNames: string[];
-    memberInvites: Array<{ email: string; role: "editor" | "guest" }>;
-    gameVersionId: string;
-    allPokemonAndItems?: boolean;
-    rulesetId?: string;
-  }) => {
+  const handleCreateTrackerSubmit = async (
+    payload: CreateTrackerFormValues,
+  ) => {
     if (!user) return;
     setCreateTrackerError(null);
     setCreateTrackerLoading(true);
@@ -67,12 +66,8 @@ export default function HomeRoute() {
         resolvedRuleset?.rules ?? fallbackRuleset?.rules ?? DEFAULT_RULES,
       );
       await createTracker({
-        title: payload.title,
-        playerNames: payload.playerNames,
-        memberInvites: payload.memberInvites,
+        ...payload,
         owner: user,
-        gameVersionId: payload.gameVersionId,
-        allPokemonAndItems: payload.allPokemonAndItems,
         rulesetId,
         rules:
           initialRules.length > 0

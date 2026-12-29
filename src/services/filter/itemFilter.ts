@@ -55,7 +55,7 @@ export function getItemVersionIndex(gameVersionId?: string): number {
 /** Return all items available in (and before) the given game version */
 export function getItemsForVersion(gameVersionId: string) {
   const maxIdx = getItemVersionIndex(gameVersionId);
-  if (maxIdx === -1) return ITEMS;
+  if (maxIdx === -1) return [];
   const allowed = new Set(ITEM_VERSIONS.slice(0, maxIdx + 1));
   return ITEMS.filter((item) =>
     allowed.has(item.version as (typeof ITEM_VERSIONS)[number]),

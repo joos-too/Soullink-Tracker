@@ -64,6 +64,8 @@ export const de = {
     fallenPokemon: "Verloren",
     completedBadge: "Abgeschlossen",
     progressFallback: "Noch keine Arena",
+    customCapsDone_one: "{{count}} Arena erledigt",
+    customCapsDone_other: "{{count}} Arenen erledigt",
     privateTracker: "Privater Tracker",
     publicTracker: "Öffentlicher Tracker",
     rulesetEditor: "Regeln verwalten",
@@ -119,6 +121,22 @@ export const de = {
       editTitle: "Pokémon bearbeiten",
     },
     createTracker: {
+      customCaps: {
+        arena: "Arena-Caps",
+        rival: "Rivalen-Caps",
+        arenaName: "Arena",
+        rivalName: "Rivale",
+        location: "Ort",
+        level: "Level",
+        row: "Cap {{count}}",
+        addArena: "Arena hinzufügen",
+        addRival: "Rivalen hinzufügen",
+        moveUp: "Nach oben verschieben",
+        moveDown: "Nach unten verschieben",
+        remove: "Cap entfernen",
+        required:
+          "Füge mindestens ein Arena-Cap hinzu und fülle alle Felder aus.",
+      },
       badge: "Neuer Tracker",
       title: "Erstelle deinen Tracker",
       versionLabel: "Spielversion",
@@ -417,6 +435,11 @@ export const de = {
       title: "Kein Tracker ausgewählt.",
       description:
         "Bitte wähle auf der Startseite einen Tracker aus oder erstelle einen neuen.",
+    },
+    unsupportedTrackerGame: {
+      title: "Spielversion wird nicht unterstützt",
+      description:
+        "Dieser Tracker verwendet eine Spielversion, die diese App nicht kennt.",
     },
     publicReadOnlyNotice:
       "Öffentlicher Tracker: Änderungen sind nur nach Anmeldung und Mitgliedschaft möglich. Dieser Modus ist schreibgeschützt.",
@@ -902,6 +925,7 @@ export const de = {
   },
   gameData: {
     games: {
+      custom: "Benutzerdefiniert",
       gen1_rb: "Pokémon Rot / Blau",
       gen1_y: "Pokémon Gelb",
       gen2_gs: "Pokémon Gold / Silber",

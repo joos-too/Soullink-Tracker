@@ -4,18 +4,21 @@ import { formatBestLabel } from "@/src/utils/bestRun.ts";
 import { useTranslation } from "react-i18next";
 
 interface RunStatsProps {
+  isCustom?: boolean;
   stats: Stats;
   levelCaps: LevelCap[];
   gameVersion?: GameVersion;
 }
 
 const RunStats: React.FC<RunStatsProps> = ({
+  isCustom = false,
   stats,
   levelCaps,
   gameVersion,
 }) => {
   const { t } = useTranslation();
   const liveDoneArenas = levelCaps.filter((cap) => cap.done).length;
+  const best = Math.max(liveDoneArenas, stats.best ?? 0);
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-300 dark:border-gray-700 overflow-hidden">
@@ -40,13 +43,9 @@ const RunStats: React.FC<RunStatsProps> = ({
             </td>
             <td className="px-2 py-1.5 text-right">
               <span className="inline-block min-w-[2ch] text-sm font-bold">
-                {formatBestLabel(
-                  liveDoneArenas > (stats.best ?? 0)
-                    ? liveDoneArenas
-                    : stats.best,
-                  levelCaps,
-                  gameVersion,
-                )}
+                {isCustom
+                  ? (levelCaps[best - 1]?.arena ?? t("home.progressFallback"))
+                  : formatBestLabel(best, levelCaps, gameVersion)}
               </span>
             </td>
           </tr>

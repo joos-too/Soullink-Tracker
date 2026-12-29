@@ -45,7 +45,7 @@ import {
   TrackerOperationError,
   updateRivalPreference,
 } from "@/src/services/trackers.ts";
-import { GAME_VERSIONS } from "@/src/data/game-versions";
+import { resolveTrackerGame } from "@/src/services/trackerGame.ts";
 import {
   DEFAULT_RULES,
   DEFAULT_RULESET_ID,
@@ -57,14 +57,6 @@ import { resolvePokemonLocationDisplay } from "@/src/services/search/locationSea
 
 const AUTOSAVE_DEBOUNCE_MS = 200;
 const MAX_SUPPORTED_GENERATION = 9;
-const resolveGenerationFromVersionId = (versionId?: string | null): number => {
-  if (!versionId) return MAX_SUPPORTED_GENERATION;
-  const match = /^gen(\d+)/i.exec(versionId);
-  if (!match) return MAX_SUPPORTED_GENERATION;
-  const parsed = Number(match[1]);
-  if (!Number.isFinite(parsed) || parsed <= 0) return MAX_SUPPORTED_GENERATION;
-  return parsed;
-};
 
 const normalizePokemonId = (id: unknown): number | null => {
   const parsed = Number(id);
@@ -103,9 +95,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
     effectiveWikiId,
   } = useAppSession();
   const { t } = useTranslation();
-  const [data, setData] = useState<AppState>(() =>
-    createInitialState(activeTrackerMeta.gameVersionId),
-  );
+  const [data, setData] = useState<AppState>(() => createInitialState());
   const [isExiting, setIsExiting] = useState(false);
   const [manualLostSession, setManualLostSession] =
     useState<LinkCreationSession | null>(null);
@@ -148,11 +138,11 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
   );
 
   const activeGameVersionId = activeTrackerMeta?.gameVersionId;
-  const activeGameVersion = activeGameVersionId
-    ? GAME_VERSIONS[activeGameVersionId]
-    : undefined;
+  const game = resolveTrackerGame(activeGameVersionId);
+  const isCustom = game.kind === "custom";
+  const activeGameVersion = game.kind === "official" ? game.version : undefined;
   const activeTrackerAllPokemonAndItems =
-    activeTrackerMeta?.allPokemonAndItems === true;
+    isCustom || activeTrackerMeta?.allPokemonAndItems === true;
   const currentRuleset = useMemo(() => {
     const id = data.rulesetId || defaultLocaleRulesetId;
     return (
@@ -177,16 +167,12 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
       ),
     [normalizedTrackerRules, savedRulesetRules],
   );
-  const versionGenerationLimit = useMemo(
-    () => resolveGenerationFromVersionId(activeGameVersionId),
-    [activeGameVersionId],
-  );
   const pokemonGenerationLimit = activeTrackerAllPokemonAndItems
     ? MAX_SUPPORTED_GENERATION
-    : versionGenerationLimit;
-  const itemGenerationLimit = activeTrackerAllPokemonAndItems
-    ? MAX_SUPPORTED_GENERATION
-    : versionGenerationLimit;
+    : game.kind === "official"
+      ? game.generation
+      : 0;
+  const itemGenerationLimit = pokemonGenerationLimit;
   const isMember = Boolean(user && activeTrackerMeta?.members?.[user.uid]);
   const isGuest = Boolean(user && activeTrackerMeta?.guests?.[user.uid]);
   const isReadOnly = !isMember;
@@ -208,12 +194,12 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
     if (
       userPokemonImageStyle !== "artwork" &&
       userUseGenerationSprites &&
-      activeGameVersionId
+      activeGameVersion
     ) {
-      return getGenerationSpritePath(activeGameVersionId);
+      return getGenerationSpritePath(activeGameVersion.id);
     }
     return null;
-  }, [userPokemonImageStyle, userUseGenerationSprites, activeGameVersionId]);
+  }, [userPokemonImageStyle, userUseGenerationSprites, activeGameVersion]);
 
   // ── Box filters & bad links (local view) ──────────────
   const { hiddenLinkIds, toggleHiddenLink, resetAllHiddenLinks } =
@@ -1116,7 +1102,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
   };
 
   const handleAllPokemonAndItemsToggle = (enabled: boolean) => {
-    if (!activeTrackerId || isReadOnly) return;
+    if (!activeTrackerId || isReadOnly || isCustom) return;
     setTrackerMetas((prev) => {
       const existing = prev[activeTrackerId];
       if (!existing) return prev;
@@ -1477,6 +1463,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
           infiniteFossilsEnabled={data.infiniteFossilsEnabled}
           onInfiniteFossilsToggle={handleInfiniteFossilsToggle}
           allPokemonAndItems={activeTrackerAllPokemonAndItems}
+          isCustom={isCustom}
           onAllPokemonAndItemsToggle={handleAllPokemonAndItemsToggle}
           isPublic={activeTrackerMeta?.isPublic ?? false}
           onPublicToggle={handlePublicToggle}
@@ -1507,6 +1494,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
         <TrackerEditor
           trackerId={activeTrackerId}
           trackerTitle={trackerTitleDisplay}
+          isCustom={isCustom}
           isReadOnly={isReadOnly}
           isGuest={isGuest}
           readOnlyNotice={readOnlyNotice}

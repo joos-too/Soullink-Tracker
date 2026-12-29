@@ -320,6 +320,36 @@ describe("tracker exit navigation", () => {
     expect(backend.getState).not.toHaveBeenCalled();
   });
 
+  it("does not load or save a tracker with an unsupported game ID", async () => {
+    window.history.replaceState({}, "", `/tracker/${tracker.id}`);
+    render(
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>,
+    );
+    await waitFor(() => expect(backend.onList).toBeDefined());
+    act(() =>
+      backend.onList?.([
+        {
+          meta: { ...tracker, gameVersionId: "gen5_unknown" },
+          summary: {
+            teamCount: 0,
+            boxCount: 0,
+            graveyardCount: 0,
+            deathCount: 0,
+            runs: 1,
+            championDone: false,
+            doneCapsCount: 0,
+            progressPct: 0,
+          },
+        },
+      ]),
+    );
+    expect(await screen.findByText("Unsupported game version")).toBeVisible();
+    expect(backend.getState).not.toHaveBeenCalled();
+    expect(backend.saveState).not.toHaveBeenCalled();
+  });
+
   it("clears a non-UUID when opening the remembered tracker route", async () => {
     localStorage.setItem(
       "soullink:lastSupabaseTrackerId",

@@ -11,6 +11,8 @@ import {
   FiSun,
 } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
+import GameVersionBadge from "@/src/components/badges/GameVersionBadge.tsx";
+import { CUSTOM_GAME_VERSION_ID } from "@/src/services/trackerGame.ts";
 import AddLostPokemonModal from "@/src/components/modals/AddLostPokemonModal.tsx";
 import DeleteLinkModal from "@/src/components/modals/DeleteLinkModal.tsx";
 import EditPairModal from "@/src/components/modals/EditPairModal.tsx";
@@ -34,6 +36,7 @@ import { focusRingClasses } from "@/src/styles/focusRing.ts";
 interface TrackerEditorProps {
   trackerId: string;
   trackerTitle: string;
+  isCustom: boolean;
   isReadOnly: boolean;
   isGuest: boolean;
   readOnlyNotice: string | null;
@@ -62,6 +65,7 @@ interface TrackerEditorProps {
 const TrackerEditor: React.FC<TrackerEditorProps> = ({
   trackerId,
   trackerTitle,
+  isCustom,
   isReadOnly,
   isGuest,
   readOnlyNotice,
@@ -158,6 +162,11 @@ const TrackerEditor: React.FC<TrackerEditorProps> = ({
             <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-3xl xl:text-3xl 2xl:text-4xl font-bold font-press-start tracking-tighter dark:text-gray-100">
               {trackerTitle}
             </h1>
+            {isCustom && (
+              <div className="mt-2">
+                <GameVersionBadge gameVersionId={CUSTOM_GAME_VERSION_ID} />
+              </div>
+            )}
           </div>
           <div className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 flex items-center gap-1 sm:gap-2 z-30">
             <div className="hidden xl:flex items-center gap-1 sm:gap-2">
@@ -311,7 +320,7 @@ const TrackerEditor: React.FC<TrackerEditorProps> = ({
               />
             </div>
             <div className="space-y-6">
-              <InfoPanel {...infoPanelProps} />
+              <InfoPanel {...infoPanelProps} isCustom={isCustom} />
               <ItemTracker {...itemTrackerProps} />
               <Rules {...rulesProps} />
               <Graveyard key={`graveyard-${trackerId}`} {...graveyardProps} />

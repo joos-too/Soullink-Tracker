@@ -7,7 +7,7 @@ import type {
   UserSettings,
 } from "@/src/types/domain.ts";
 import type { Database, Json } from "@/src/types/database.ts";
-import { GAME_VERSIONS } from "@/src/data/game-versions.ts";
+import { resolveTrackerGame } from "@/src/services/trackerGame.ts";
 
 type TrackerRow = Database["public"]["Tables"]["trackers"]["Row"];
 type TrackerMemberRow = Database["public"]["Tables"]["tracker_members"]["Row"];
@@ -107,27 +107,36 @@ export const toTrackerStateSnapshot = (
   // The database validates the persisted shape. Only relational composition and
   // reconciliation with evolving game templates belong on the read path.
   const state = row.state as unknown as PersistedTrackerState;
-  const game = GAME_VERSIONS[tracker.game_version_id] ?? GAME_VERSIONS.gen5_bw;
+  const game = resolveTrackerGame(tracker.game_version_id);
+  if (game.kind === "unknown") {
+    throw new Error(
+      `Unsupported tracker game version: ${tracker.game_version_id}`,
+    );
+  }
+  const caps =
+    game.kind === "custom"
+      ? { levelCaps: state.levelCaps, rivalCaps: state.rivalCaps }
+      : {
+          levelCaps: game.version.levelCaps.map((template) => {
+            const saved = state.levelCaps.find((cap) => cap.id === template.id);
+            return { ...saved, ...template, done: saved?.done ?? false };
+          }),
+          rivalCaps: game.version.rivalCaps.map((template) => {
+            const saved = state.rivalCaps.find((cap) => cap.id === template.id);
+            return {
+              ...saved,
+              ...template,
+              done: saved?.done ?? false,
+              revealed: saved?.revealed ?? false,
+            };
+          }),
+        };
   return {
     state: {
       ...state,
       playerNames: tracker.player_names,
       ...(tracker.ruleset_id ? { rulesetId: tracker.ruleset_id } : {}),
-      levelCaps: game.levelCaps.map((template) => ({
-        ...state.levelCaps.find((cap) => cap.id === template.id),
-        ...template,
-        done:
-          state.levelCaps.find((cap) => cap.id === template.id)?.done ?? false,
-      })),
-      rivalCaps: game.rivalCaps.map((template) => {
-        const saved = state.rivalCaps.find((cap) => cap.id === template.id);
-        return {
-          ...saved,
-          ...template,
-          done: saved?.done ?? false,
-          revealed: saved?.revealed ?? false,
-        };
-      }),
+      ...caps,
     },
     revision: Number(row.revision),
     schemaVersion: row.schema_version,

@@ -8,18 +8,25 @@ import { useAppSession } from "./AppSession";
 import LoadingScreen from "./LoadingScreen";
 import PageLayout from "@/src/components/layout/PageLayout";
 import { isTrackerUuid } from "./trackerStorage";
+import { resolveTrackerGame } from "@/src/services/trackerGame.ts";
 
-function TrackerNotFound() {
+/** Shows why the tracker route could not open and offers a way back home. */
+function TrackerUnavailable({
+  unsupportedGame = false,
+}: {
+  unsupportedGame?: boolean;
+}) {
   const { t } = useTranslation();
+  const message = unsupportedGame
+    ? "app.unsupportedTrackerGame"
+    : "app.trackerNotFound";
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#f0f0f0] dark:bg-gray-900 text-gray-700 dark:text-gray-200 px-6 text-center">
       <PageLayout width="auth" showFooter={false}>
         <div className="w-full max-w-md flex flex-col items-center bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 sm:p-8 shadow-[6px_6px_0_0_rgba(31,41,55,0.25)] dark:shadow-[6px_6px_0_0_rgba(0,0,0,0.35)]">
-          <p className="text-lg font-semibold">
-            {t("app.trackerNotFound.title")}
-          </p>
+          <p className="text-lg font-semibold">{t(`${message}.title`)}</p>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-            {t("app.trackerNotFound.description")}
+            {t(`${message}.description`)}
           </p>
           <Link
             to="/"
@@ -63,12 +70,15 @@ function ResolvedTrackerRoute({ trackerId }: { trackerId: string }) {
   if (userTrackersLoading || (!isUserTracker && publicMeta === undefined))
     return <LoadingScreen />;
   const meta = isUserTracker ? trackerMetas[trackerId] : publicMeta;
-  if (!meta) return user ? <TrackerNotFound /> : <Navigate to="/" replace />;
+  if (!meta) return user ? <TrackerUnavailable /> : <Navigate to="/" replace />;
+  if (resolveTrackerGame(meta.gameVersionId).kind === "unknown") {
+    return <TrackerUnavailable unsupportedGame />;
+  }
   return <TrackerPage trackerId={trackerId} trackerMeta={meta} />;
 }
 
 export default function TrackerRoute() {
   const { trackerId } = useParams();
-  if (!isTrackerUuid(trackerId ?? null)) return <TrackerNotFound />;
+  if (!isTrackerUuid(trackerId ?? null)) return <TrackerUnavailable />;
   return <ResolvedTrackerRoute key={trackerId} trackerId={trackerId!} />;
 }

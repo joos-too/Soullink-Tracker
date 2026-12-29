@@ -1,6 +1,16 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { FiInfo, FiPlus, FiUsers, FiX } from "react-icons/fi";
-import { PLAYER_COLORS, sanitizeTags } from "@/src/services/init.ts";
+import {
+  hasValidCustomCaps,
+  PLAYER_COLORS,
+  sanitizeTags,
+} from "@/src/services/init.ts";
+import type { CreateTrackerFormValues } from "@/src/services/trackers.ts";
+import { CUSTOM_GAME_VERSION_ID } from "@/src/services/trackerGame.ts";
+import CustomCapFields, {
+  initialArenaCaps,
+  type CapDraft,
+} from "./CustomCapFields.tsx";
 import {
   focusRingClasses,
   focusRingInputClasses,
@@ -18,14 +28,7 @@ import Tooltip from "@/src/components/ui/Tooltip.tsx";
 interface CreateTrackerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (payload: {
-    title: string;
-    playerNames: string[];
-    memberInvites: Array<{ email: string; role: "editor" | "guest" }>;
-    gameVersionId: string;
-    allPokemonAndItems?: boolean;
-    rulesetId?: string;
-  }) => Promise<void>;
+  onSubmit: (payload: CreateTrackerFormValues) => Promise<void>;
   isSubmitting: boolean;
   error?: string | null;
   rulesets: Ruleset[];
@@ -48,6 +51,10 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
     Array<{ email: string; role: "editor" | "guest" }>
   >([{ email: "", role: "editor" }]);
   const [gameVersionId, setGameVersionId] = useState("");
+  const isCustom = gameVersionId === CUSTOM_GAME_VERSION_ID;
+  const [arenaCaps, setArenaCaps] = useState(initialArenaCaps);
+  const [rivalCaps, setRivalCaps] = useState<CapDraft[]>([]);
+  const [customCapsError, setCustomCapsError] = useState(false);
   const [allPokemonAndItems, setAllPokemonAndItems] = useState(false);
   const [versionError, setVersionError] = useState(false);
   const [showVersionPicker, setShowVersionPicker] = useState(false);
@@ -140,6 +147,9 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
     setPlayerNames(["", ""]);
     setMemberInputs([{ email: "", role: "editor" }]);
     setGameVersionId("");
+    setArenaCaps(initialArenaCaps);
+    setRivalCaps([]);
+    setCustomCapsError(false);
     setAllPokemonAndItems(false);
     setVersionError(false);
     setShowVersionPicker(false);
@@ -181,6 +191,24 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
       setShowVersionPicker(true);
       return;
     }
+    const customCaps = isCustom
+      ? {
+          levelCaps: arenaCaps.map(({ name, level }) => ({
+            arena: name,
+            level,
+          })),
+          rivalCaps: rivalCaps.map(({ name, level, location }) => ({
+            rival: name,
+            level,
+            location,
+          })),
+        }
+      : undefined;
+    if (isCustom && !hasValidCustomCaps(customCaps)) {
+      setCustomCapsError(true);
+      return;
+    }
+    setCustomCapsError(false);
     const trimmedPlayerNames = playerNames.map((name) => name.trim());
     await onSubmit({
       title,
@@ -189,7 +217,8 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
         .map((entry) => ({ email: entry.email.trim(), role: entry.role }))
         .filter((entry) => entry.email.length > 0),
       gameVersionId: gameVersionId,
-      allPokemonAndItems,
+      allPokemonAndItems: isCustom || allPokemonAndItems,
+      customCaps,
       rulesetId,
     });
   };
@@ -268,8 +297,21 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
                 id="game-version-picker-panel"
                 aria-hidden={!showVersionPicker}
                 inert={!showVersionPicker}
-                className={`transform-gpu ${showVersionPicker ? "mt-3 max-h-72 opacity-100" : "max-h-0 opacity-0 pointer-events-none"} transition-all duration-300 ease-in-out overflow-hidden`}
+                className={`transform-gpu ${showVersionPicker ? "mt-3 max-h-80 opacity-100" : "max-h-0 opacity-0 pointer-events-none"} transition-all duration-300 ease-in-out overflow-hidden`}
               >
+                <button
+                  type="button"
+                  aria-pressed={isCustom}
+                  disabled={!showVersionPicker || isSubmitting}
+                  onClick={() => {
+                    setGameVersionId(CUSTOM_GAME_VERSION_ID);
+                    setVersionError(false);
+                    setShowVersionPicker(false);
+                  }}
+                  className={`mb-2 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-sm font-semibold text-gray-800 dark:text-gray-100 ${focusRingClasses}`}
+                >
+                  {t("gameData.games.custom")}
+                </button>
                 <GameVersionPicker
                   value={gameVersionId}
                   isInteractive={showVersionPicker}
@@ -289,6 +331,30 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
                 </p>
               )}
             </div>
+            {isCustom && (
+              <>
+                <CustomCapFields
+                  kind="arena"
+                  rows={arenaCaps}
+                  onChange={setArenaCaps}
+                  disabled={isSubmitting}
+                />
+                <CustomCapFields
+                  kind="rival"
+                  rows={rivalCaps}
+                  onChange={setRivalCaps}
+                  disabled={isSubmitting}
+                />
+                {customCapsError && (
+                  <p
+                    role="alert"
+                    className="text-sm text-red-600 dark:text-red-400"
+                  >
+                    {t("modals.createTracker.customCaps.required")}
+                  </p>
+                )}
+              </>
+            )}
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <label
@@ -315,9 +381,9 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
               </div>
               <ToggleSwitch
                 id={allPokemonAndItemsId}
-                checked={allPokemonAndItems}
+                checked={isCustom || allPokemonAndItems}
                 onChange={setAllPokemonAndItems}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isCustom}
                 size="sm"
                 ariaLabel={t("modals.createTracker.allPokemonAndItemsLabel")}
               />

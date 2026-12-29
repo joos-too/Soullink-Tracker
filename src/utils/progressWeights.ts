@@ -46,6 +46,19 @@ export interface WeightedProgress {
   rawTotal: number /** Raw (unweighted) total count */;
 }
 
+/** Measures custom runs by completed arena caps, independent of cap IDs or rivals. */
+export function computeCustomProgress(levelCaps: LevelCap[]) {
+  const rawTotal = levelCaps.length;
+  const rawCompleted = levelCaps.filter((cap) => cap.done).length;
+  const pct =
+    rawTotal === 0
+      ? 0
+      : rawCompleted === rawTotal
+        ? 100
+        : Math.min(99, Math.round((rawCompleted * 100) / rawTotal));
+  return { rawTotal, rawCompleted, pct };
+}
+
 /**
  * Compute weighted progress across all milestone types.
  *

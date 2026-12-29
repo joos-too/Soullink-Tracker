@@ -41,7 +41,7 @@ DO $$ BEGIN
   END IF;
   IF EXISTS (
     SELECT 1 FROM public.tracker_states s JOIN public.trackers t ON t.id = s.tracker_id
-    WHERE s.summary IS DISTINCT FROM private.compute_tracker_summary(s.state)
+    WHERE s.summary IS DISTINCT FROM private.compute_tracker_summary(s.state, t.game_version_id)
        OR NOT private.tracker_state_v3_is_valid(s.state)
        OR s.schema_version <> 3
        OR EXISTS (

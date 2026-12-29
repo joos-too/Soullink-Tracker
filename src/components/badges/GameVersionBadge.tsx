@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { GAME_VERSIONS } from "@/src/data/game-versions.ts";
+import { resolveTrackerGame } from "@/src/services/trackerGame.ts";
 import {
   getLocalizedGameName,
   getLocalizedBadgeLabel,
@@ -15,11 +15,19 @@ const GameVersionBadge: React.FC<GameVersionBadgeProps> = ({
   gameVersionId,
 }) => {
   const { t } = useTranslation();
-  const version = GAME_VERSIONS[gameVersionId];
-  if (!version?.badge) {
+  const game = resolveTrackerGame(gameVersionId);
+  if (game.kind === "custom") {
+    return (
+      <span className="inline-flex rounded-lg bg-gray-100 dark:bg-gray-800 px-2 py-1 text-xs font-semibold">
+        {t("gameData.games.custom")}
+      </span>
+    );
+  }
+  if (game.kind !== "official" || !game.version.badge) {
     return null;
   }
-  const { segments } = version.badge;
+  const version = game.version;
+  const { segments } = game.version.badge;
   const localizedSegments: GameVersionBadgeSegment[] = segments.map(
     (segment) => {
       return {

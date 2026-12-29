@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import {
   addPokemon,
+  deleteTestTracker,
   onRpc,
   readState,
   saveState,
@@ -9,6 +10,7 @@ import {
   test,
   trackerCard,
   configureEnglish,
+  unique,
 } from "./support";
 
 const openSettings = async (
@@ -87,6 +89,83 @@ test("creates, opens, edits, resets, and deletes a tracker and refreshes the lis
     .maybeSingle();
   expect(error).toBeNull();
   expect(data).toBeNull();
+});
+
+test("keeps custom caps after reload and reset and completes the run using arena caps", async ({
+  page,
+}) => {
+  const owner = await signIn(page, "test@example.com");
+  const title = unique("Custom tracker");
+  const arenaNames = ["Harbor", "Forest", "Summit"];
+  try {
+    await page
+      .getByRole("button", { name: "New tracker", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Create your tracker" });
+    await dialog.getByRole("button", { name: "Select game version" }).click();
+    await dialog.getByRole("button", { name: "Custom", exact: true }).click();
+    await dialog.getByRole("button", { name: "Solo", exact: true }).click();
+    await dialog.getByLabel("Title", { exact: true }).fill(title);
+    await dialog.getByPlaceholder("Name", { exact: true }).fill("Red");
+    const arenas = dialog.getByRole("group", { name: "Arena caps" });
+    for (const [index, name] of arenaNames.entries()) {
+      if (index > 0)
+        await arenas.getByRole("button", { name: "Add arena" }).click();
+      const row = arenas.getByRole("group", { name: `Cap ${index + 1}` });
+      await row.getByLabel("Arena", { exact: true }).fill(name);
+      await row
+        .getByLabel("Level", { exact: true })
+        .fill(String(10 * (index + 1)));
+    }
+    const rivals = dialog.getByRole("group", { name: "Rival caps" });
+    await rivals.getByRole("button", { name: "Add rival" }).click();
+    await rivals.getByLabel("Rival", { exact: true }).fill("Mira");
+    await rivals.getByLabel("Location", { exact: true }).fill("Northern Cave");
+    await rivals.getByLabel("Level", { exact: true }).fill("15");
+    await expect(
+      dialog.getByRole("checkbox", { name: "Version override" }),
+    ).toBeChecked();
+    await dialog
+      .getByRole("button", { name: "Create tracker", exact: true })
+      .click();
+
+    const card = trackerCard(page, title);
+    await expect(card.getByText("Custom", { exact: true })).toBeVisible();
+    await card.click();
+    const cap = (name: string) =>
+      page.getByRole("checkbox", { name: `Completed: ${name}` });
+    await saveState(page, () => cap(arenaNames[0]).click());
+    await page.reload();
+    await expect(cap(arenaNames[0])).toBeChecked();
+    for (const name of arenaNames.slice(1)) {
+      await saveState(page, () => cap(name).click());
+    }
+    await expect(page.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+    );
+    await overview(page);
+    await expect(card.getByTitle("Completed", { exact: true })).toBeVisible();
+    await card.click();
+    await page.getByRole("button", { name: "Reset run", exact: true }).click();
+    await saveState(page, () =>
+      page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Reset run" })
+        .click(),
+    );
+    await page.reload();
+    for (const name of arenaNames) {
+      await expect(cap(name)).toBeVisible();
+      await expect(cap(name)).not.toBeChecked();
+    }
+    await expect(page.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+  } finally {
+    await deleteTestTracker(owner, title);
+  }
 });
 
 test("enforces invited roles, removal, and anonymous visibility", async ({

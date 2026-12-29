@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createInitialState } from "@/src/services/init";
+import { createInitialState, resetTrackerState } from "@/src/services/init";
 import { GAME_VERSIONS } from "@/src/data/game-versions";
 import type { Database } from "@/src/types/database";
 import {
@@ -82,6 +82,63 @@ describe("canonical tracker mapping", () => {
       revealed: false,
     });
   });
+
+  it("loads custom caps from persisted state and keeps their definitions on reset", () => {
+    const state = createInitialState(
+      "custom",
+      tracker.player_names,
+      undefined,
+      {
+        levelCaps: [
+          { arena: " Küstenarena ", level: "12" },
+          { arena: "Endkampf", level: "42" },
+        ],
+        rivalCaps: [
+          { rival: "rival_blue", location: "Eigener Ort", level: "15" },
+        ],
+      },
+    );
+    state.levelCaps[0].done = true;
+    state.rivalCaps[0].revealed = true;
+    state.rivalCaps[0].done = true;
+
+    const snapshot = toTrackerStateSnapshot(
+      { ...row, state: toPersistedTrackerState(state) },
+      { ...tracker, game_version_id: "custom" },
+    );
+    expect(snapshot.state.levelCaps).toEqual([
+      { id: 1, arena: "Küstenarena", level: "12", done: true },
+      { id: 2, arena: "Endkampf", level: "42", done: false },
+    ]);
+    expect(snapshot.state.rivalCaps).toEqual(state.rivalCaps);
+    const reset = resetTrackerState(snapshot.state, "custom");
+    expect(reset.levelCaps).toEqual([
+      { id: 1, arena: "Küstenarena", level: "12", done: false },
+      { id: 2, arena: "Endkampf", level: "42", done: false },
+    ]);
+    expect(reset.rivalCaps).toEqual([
+      {
+        id: 1,
+        rival: "rival_blue",
+        location: "Eigener Ort",
+        level: "15",
+        done: false,
+        revealed: true,
+      },
+    ]);
+  });
+
+  it.each(["gen5_unknown", "constructor"])(
+    "does not replace unsupported game %s with official caps",
+    (gameId) => {
+      expect(() => createInitialState(gameId)).toThrow(
+        "Unsupported tracker game version",
+      );
+      expect(() =>
+        toTrackerStateSnapshot(row, { ...tracker, game_version_id: gameId }),
+      ).toThrow("Unsupported tracker game version");
+    },
+  );
 
   it.each([1, 2, 4])("rejects unsupported schema %i", (schema_version) => {
     expect(() =>

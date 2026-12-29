@@ -30,6 +30,7 @@ import {
 } from "@/src/styles/focusRing.ts";
 import { sectionHeadingClasses } from "@/src/styles/sectionHeading.ts";
 import { GAME_VERSIONS } from "@/src/data/game-versions.ts";
+import { resolveTrackerGame } from "@/src/services/trackerGame.ts";
 import { formatBestLabel } from "@/src/utils/bestRun.ts";
 import { useTranslation } from "react-i18next";
 import { getLocalizedGameName } from "@/src/services/gameLocalization.ts";
@@ -484,10 +485,11 @@ const HomePage: React.FC<HomePageProps> = ({
                           </button>
                           {usedVersionIds.map((versionId) => {
                             const active = versionFilter === versionId;
-                            const gv = GAME_VERSIONS[versionId];
-                            const label = gv
-                              ? getLocalizedGameName(t, versionId, versionId)
-                              : versionId;
+                            const label = getLocalizedGameName(
+                              t,
+                              versionId,
+                              versionId,
+                            );
                             return (
                               <button
                                 key={versionId}
@@ -587,21 +589,27 @@ const HomePage: React.FC<HomePageProps> = ({
                 const deadPokemon = summary?.graveyardCount ?? 0;
                 const runNumber = summary?.runs ?? 0;
                 const doneCapsCount = summary?.doneCapsCount;
-                const gameVersion = GAME_VERSIONS[tracker.gameVersionId];
+                const game = resolveTrackerGame(tracker.gameVersionId);
+                const isCompleted = summary?.championDone === true;
                 const progressLabel =
                   typeof doneCapsCount === "number"
-                    ? formatBestLabel(
-                        doneCapsCount,
-                        gameVersion?.levelCaps ?? [],
-                        gameVersion,
-                      )
+                    ? game.kind === "custom"
+                      ? isCompleted
+                        ? t("tracker.infoPanel.challengeComplete")
+                        : t("home.customCapsDone", { count: doneCapsCount })
+                      : game.kind === "official"
+                        ? formatBestLabel(
+                            doneCapsCount,
+                            game.version.levelCaps,
+                            game.version,
+                          )
+                        : t("home.progressFallback")
                     : t("home.progressFallback");
                 const isGuestTracker = Boolean(
                   currentUserId &&
                   tracker.guests?.[currentUserId] &&
                   !tracker.members?.[currentUserId],
                 );
-                const isCompleted = summary?.championDone === true;
                 const progressPct = summary?.progressPct ?? 0;
                 return (
                   <div

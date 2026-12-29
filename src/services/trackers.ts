@@ -1,9 +1,13 @@
 import {
   createInitialState,
+  hasValidCustomCaps,
   MIN_PLAYER_COUNT,
   sanitizePlayerNames,
   sanitizeRules,
+  type CustomTrackerCaps,
 } from "@/src/services/init.ts";
+import { resolveTrackerGame } from "@/src/services/trackerGame.ts";
+import { t } from "i18next";
 import { DEFAULT_RULESET_ID } from "@/src/data/rulesets.ts";
 import {
   createSupabaseTracker,
@@ -79,7 +83,13 @@ export interface CreateTrackerPayload {
   allPokemonAndItems?: boolean;
   rulesetId?: string;
   rules?: string[];
+  customCaps?: CustomTrackerCaps;
 }
+
+export type CreateTrackerFormValues = Omit<
+  CreateTrackerPayload,
+  "owner" | "rules"
+>;
 
 export const createTracker = async ({
   title,
@@ -90,6 +100,7 @@ export const createTracker = async ({
   allPokemonAndItems,
   rulesetId,
   rules,
+  customCaps,
 }: CreateTrackerPayload): Promise<{ trackerId: string; meta: TrackerMeta }> => {
   if (!owner.email) {
     throw new TrackerOperationError(
@@ -129,6 +140,19 @@ export const createTracker = async ({
     typeof rulesetId === "string" && rulesetId.trim().length > 0
       ? rulesetId
       : DEFAULT_RULESET_ID;
+  const game = resolveTrackerGame(gameVersionId);
+  if (game.kind === "unknown") {
+    throw new TrackerOperationError(
+      t("app.unsupportedTrackerGame.title"),
+      "invalid-input",
+    );
+  }
+  if (game.kind === "custom" && !hasValidCustomCaps(customCaps)) {
+    throw new TrackerOperationError(
+      t("modals.createTracker.customCaps.required"),
+      "invalid-input",
+    );
+  }
   const initialState = createInitialState(
     gameVersionId,
     normalizedPlayerNames,
@@ -136,6 +160,7 @@ export const createTracker = async ({
       id: resolvedRulesetId,
       rules: normalizedRules,
     },
+    customCaps,
   );
 
   try {
@@ -143,7 +168,7 @@ export const createTracker = async ({
       title: sanitizedTitle,
       playerNames: normalizedPlayerNames,
       gameVersionId,
-      allPokemonAndItems: Boolean(allPokemonAndItems),
+      allPokemonAndItems: game.kind === "custom" || Boolean(allPokemonAndItems),
       rulesetId: resolvedRulesetId,
       initialState,
       invites: Array.from(inviteByEmail, ([email, role]) => ({ email, role })),

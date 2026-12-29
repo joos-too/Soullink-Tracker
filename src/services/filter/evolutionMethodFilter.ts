@@ -1,6 +1,7 @@
 import { SupportedLanguage } from "@/src/utils/language.ts";
 import { TFunction } from "i18next";
 import { POKEMON_DATA, PokemonDataEntry } from "@/src/data/pokemon.ts";
+import { CUSTOM_GAME_VERSION_ID } from "@/src/services/trackerGame.ts";
 
 interface EvolutionMethodRecord {
   slug: string;
@@ -196,7 +197,7 @@ export function methodAllowedForVersion(
   methodSlug: string,
   gameVersionId?: string,
 ) {
-  if (!gameVersionId) return true;
+  if (!gameVersionId || gameVersionId === CUSTOM_GAME_VERSION_ID) return true;
   const allowedVersions = METHOD_VERSION_RULES[methodSlug];
   if (!allowedVersions) return true;
   return allowedVersions.includes(gameVersionId);

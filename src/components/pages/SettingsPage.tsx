@@ -63,6 +63,7 @@ interface SettingsPageProps {
   infiniteFossilsEnabled: boolean;
   onInfiniteFossilsToggle: (enabled: boolean) => void;
   allPokemonAndItems: boolean;
+  isCustom?: boolean;
   onAllPokemonAndItemsToggle: (enabled: boolean) => void;
   isPublic: boolean;
   onPublicToggle: (enabled: boolean) => void;
@@ -103,6 +104,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
   infiniteFossilsEnabled,
   onInfiniteFossilsToggle,
   allPokemonAndItems,
+  isCustom = false,
   onAllPokemonAndItemsToggle,
   isPublic,
   onPublicToggle,
@@ -610,7 +612,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                   checked={allPokemonAndItems}
                   onChange={onAllPokemonAndItemsToggle}
                   ariaLabel={t("settings.features.allPokemonAndItems.title")}
-                  disabled={isGuest}
+                  disabled={isGuest || isCustom}
                 />
               </div>
               <div className="flex items-center justify-between">

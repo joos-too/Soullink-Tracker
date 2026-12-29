@@ -47,25 +47,17 @@ You can use it together with friends for organizing your runs, or use it as a st
 
 ### Special features
 
-- **Version-awareness** - Pokémon, Routes, and Items are filtered and autocompleted based on the game version you're playing
+- **Version-awareness** - Official game versions provide regional location suggestions and filter Pokémon and items by game
 - **Team management** - Filter, hide and sort your links by type to find the best possible team for you run
 - **Wiki integration** - Open your preferred Wiki (PokéWiki, Bulbapedia, PokémonDB) directly from within the Tracker
 - **Localization** - Full English and German support
 
 ## 🎮 Supported Versions
 
-The tracker provides **gyms/badges and rival battles with the respective level caps** for all mainline games up to Generation 6.
-Newer generations introduced non-gym progression (trials / challenges), so they are not included by default. But you have
-two options, to expand the supported versions
+The tracker provides built-in **arena and rival level caps** for the game versions listed below.
 
-- Version Override: Although the tracker supports all Pokémon, Routes and Items, they are filtered based on the game version you selected
-  when creating a Tracker. You can override this behavior and allow it, to show Pokémon and Items from any version, which
-  is perfect for ROM hacks, that take place in older regions.
-
-Planned for the future:
-
-- Custom Tracker: Creating a custom Tracker requires you to provide your own gyms/badges, rival battles and level caps. This way you can
-  add any game you desire, like Gen 7+ or fan games.
+- **Version override** - Enable this option on a tracker with an official game version to use the full Pokémon and item catalogs while keeping that game's level caps and regional location suggestions.
+- **Custom trackers** - Choose **Custom** when creating a tracker for a newer game, ROM hack, or fan game. Add and order your arena caps and optional rival caps. The version override stays enabled, and locations are entered as free text. Completing all arena caps finishes the run. Resetting the run keeps your cap definitions.
 
 <details>
 <summary><b>Version overview</b></summary>
@@ -92,6 +84,8 @@ Planned for the future:
 | **Data**     | PokéAPI · PokéWiki                   |
 
 Hosted deployments: [Supabase setup](supabase/Supabase_Setup.md).
+
+Apply the [Custom Tracker migration](supabase/migrations/20261116120300_custom_trackers.sql) before deploying the frontend. It calculates custom tracker progress and protects cap definitions from older clients.
 
 ## 🤝 Contributing
 

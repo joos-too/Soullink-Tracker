@@ -2,8 +2,7 @@ import { LOCATIONS } from "@/src/data/locations.ts";
 import { SupportedLanguage } from "@/src/utils/language.ts";
 import { t } from "i18next";
 import { FossilEntry, ItemEntry, PokemonLink } from "@/src/types/domain.ts";
-
-const DEFAULT_GAME_VERSION_ID = "gen5_bw";
+import { resolveTrackerGame } from "@/src/services/trackerGame.ts";
 
 interface SearchOptions {
   locale?: SupportedLanguage;
@@ -57,13 +56,12 @@ const VERSION_REGION_MAP: Record<string, string[]> = {
   gen4_pt: ["sinnoh"],
 };
 
+/** Regional suggestions are available for official trackers. */
 const getRegionsForVersion = (versionId?: string): Set<string> => {
-  const key =
-    versionId && VERSION_REGION_MAP[versionId]
-      ? versionId
-      : DEFAULT_GAME_VERSION_ID;
-  const regions = VERSION_REGION_MAP[key] || [];
-  return new Set(regions.map((region) => region.toLowerCase()));
+  const game = resolveTrackerGame(versionId);
+  return new Set(
+    game.kind === "official" ? VERSION_REGION_MAP[game.version.id] : [],
+  );
 };
 
 const parseRouteNumberFromName = (name: string): number | null => {

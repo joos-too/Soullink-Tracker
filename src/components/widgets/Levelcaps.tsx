@@ -23,6 +23,7 @@ import {
 import { focusRingTightClasses } from "@/src/styles/focusRing.ts";
 
 interface LevelcapsProps {
+  isCustom?: boolean;
   levelCaps: LevelCap[];
   rivalCaps: RivalCap[];
   onLevelCapToggle: (index: number) => void;
@@ -50,6 +51,7 @@ const capListClasses =
   "p-2 space-y-1 max-h-[50vh] overflow-y-auto overscroll-contain custom-scrollbar md:h-full md:max-h-none md:pr-1";
 
 const Levelcaps: React.FC<LevelcapsProps> = ({
+  isCustom = false,
   levelCaps,
   rivalCaps,
   onLevelCapToggle,
@@ -193,6 +195,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
       .join(" ");
 
   const resolvePreferredRivalName = (cap: RivalCap) => {
+    if (isCustom && typeof cap.rival === "string") return cap.rival;
     const baseName = resolveRivalDisplayName(t, versionId, cap.id, cap.rival);
     if (typeof cap.rival !== "object") {
       return baseName;
@@ -263,12 +266,9 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
   const renderLevelCapList = () => (
     <div ref={gymListRef} className={capListClasses} tabIndex={-1}>
       {levelCaps.map((cap, index) => {
-        const arenaLabel = getLocalizedArenaLabel(
-          t,
-          versionId,
-          cap.id,
-          cap.arena,
-        );
+        const arenaLabel = isCustom
+          ? cap.arena
+          : getLocalizedArenaLabel(t, versionId, cap.id, cap.arena);
         const isLevelCapActive =
           !showRivalCaps &&
           !readOnly &&
@@ -302,11 +302,13 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
               </span>
             </div>
             <div className="flex items-center justify-end shrink-0 px-3">
-              <BadgeImage
-                arenaLabel={cap.arena}
-                posIndex={index}
-                badgeSet={gameVersion?.badgeSet}
-              />
+              {!isCustom && (
+                <BadgeImage
+                  arenaLabel={cap.arena}
+                  posIndex={index}
+                  badgeSet={gameVersion?.badgeSet}
+                />
+              )}
               <span className="font-bold text-lg text-gray-800 dark:text-gray-200 text-center">
                 {renderLevelCaps(cap.level)}
               </span>
@@ -412,21 +414,25 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
                   onClick={(event) => event.stopPropagation()}
                   className="text-sm text-gray-800 dark:text-gray-300 wrap-break-word"
                 >
-                  {getLocalizedRivalLocation(
-                    t,
-                    versionId,
-                    cap.id,
-                    cap.location,
-                  )}
+                  {isCustom
+                    ? cap.location
+                    : getLocalizedRivalLocation(
+                        t,
+                        versionId,
+                        cap.id,
+                        cap.location,
+                      )}
                 </span>
               </div>
               <div className="flex items-center justify-end shrink-0 px-3">
-                <RivalImage
-                  rival={cap.rival}
-                  preferences={rivalPreferences}
-                  defaultPreferences={gameVersion?.defaultRivalPreferences}
-                  displayName={resolvePreferredRivalName(cap)}
-                />
+                {!isCustom && (
+                  <RivalImage
+                    rival={cap.rival}
+                    preferences={rivalPreferences}
+                    defaultPreferences={gameVersion?.defaultRivalPreferences}
+                    displayName={resolvePreferredRivalName(cap)}
+                  />
+                )}
                 <span className="font-bold text-lg text-gray-800 dark:text-gray-200 text-center">
                   {renderLevelCaps(cap.level)}
                 </span>

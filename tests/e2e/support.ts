@@ -160,7 +160,8 @@ export async function addPokemon(
   await saveState(page, () => submit.click());
 }
 
-async function deleteTestTracker(client: LocalClient, title: string) {
+/** Removes the browser test's isolated tracker even if the flow failed. */
+export async function deleteTestTracker(client: LocalClient, title: string) {
   const { data, error } = await client
     .from("trackers")
     .select("id")
