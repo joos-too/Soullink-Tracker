@@ -57,7 +57,7 @@ You can use it together with friends for organizing your runs, or use it as a st
 The tracker provides built-in **arena and rival level caps** for the game versions listed below.
 
 - **Version override** - Enable this option on a tracker with an official game version to use the full Pokémon and item catalogs while keeping that game's level caps and regional location suggestions.
-- **Custom trackers** - Choose **Custom** when creating a tracker for a newer game, ROM hack, or fan game. Add and order your arena caps and optional rival caps. The version override stays enabled, and locations are entered as free text. Completing all arena caps finishes the run. Resetting the run keeps your cap definitions.
+- **Custom trackers** - Choose **Custom** when creating a tracker for a newer game, ROM hack, or fan game. Add and order your arena caps and optional rival caps. Use the pencil in the level-cap widget to edit them later. The version override stays enabled, and locations are entered as free text. Completing all arena caps finishes the run. Resetting the run keeps your cap definitions.
 
 <details>
 <summary><b>Version overview</b></summary>
@@ -85,7 +85,7 @@ The tracker provides built-in **arena and rival level caps** for the game versio
 
 Hosted deployments: [Supabase setup](supabase/Supabase_Setup.md).
 
-Apply the [Custom Tracker migration](supabase/migrations/20261116120300_custom_trackers.sql) before deploying the frontend. It calculates custom tracker progress and protects cap definitions from older clients.
+Apply the [Custom Tracker migration](supabase/migrations/20261116120300_custom_trackers.sql) and the [cap editor migration](supabase/migrations/20261116120400_edit_custom_tracker_caps.sql) before deploying the frontend. They calculate custom tracker progress and protect cap definitions from older clients.
 
 ## 🤝 Contributing
 

@@ -1,4 +1,6 @@
 import RulesetSaveModal from "@/src/components/modals/RulesetSaveModal.tsx";
+import EditCustomCapsModal from "@/src/components/modals/EditCustomCapsModal.tsx";
+import { getCustomCapDefinitions } from "@/src/services/customTrackerCaps.ts";
 import SettingsPage from "@/src/components/pages/SettingsPage.tsx";
 import TrackerEditor from "@/src/components/pages/TrackerEditor.tsx";
 import { useAppSession } from "@/src/app/AppSession";
@@ -110,6 +112,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [showEditCustomCaps, setShowEditCustomCaps] = useState(false);
   const [showLossModal, setShowLossModal] = useState(false);
   const [pendingLossPair, setPendingLossPair] = useState<PokemonLink | null>(
     null,
@@ -383,6 +386,7 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
     reloadAfterConflict: handleReloadAfterStateConflict,
     retryRealtimeSync,
     discardPendingWrites,
+    saveEditedCustomCaps,
   } = useActiveTracker({
     activeTrackerId,
     userId: user?.uid,
@@ -1434,6 +1438,13 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
           rulesetOverwriteName={rulesetOverwriteName}
         />
       )}
+      {showEditCustomCaps && isCustom && !isReadOnly && !showSettings && (
+        <EditCustomCapsModal
+          caps={getCustomCapDefinitions(data)}
+          onClose={() => setShowEditCustomCaps(false)}
+          onSave={saveEditedCustomCaps}
+        />
+      )}
       {stateConflict && (
         <TrackerConflictBanner
           onReload={() => void handleReloadAfterStateConflict()}
@@ -1651,6 +1662,10 @@ const TrackerPage: React.FC<TrackerPageProps> = ({
             onLevelCapToggle: handleLevelCapToggle,
             onRivalCapToggleDone: handleRivalCapToggleDone,
             onRivalCapReveal: handleRivalCapReveal,
+            onEditCustomCaps:
+              isCustom && !stateConflict
+                ? () => setShowEditCustomCaps(true)
+                : undefined,
             onStatChange: handleStatChange,
             onPlayerStatChange: handlePlayerStatChange,
             legendaryTrackerEnabled: data.legendaryTrackerEnabled,

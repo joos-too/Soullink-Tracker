@@ -9,6 +9,11 @@ import {
 import type { AppState } from "@/src/types/domain";
 import { createInitialState } from "@/src/services/init.ts";
 import {
+  applyCustomCapDefinitions,
+  getCustomCapDefinitions,
+  type CustomCapDefinitions,
+} from "@/src/services/customTrackerCaps.ts";
+import {
   acceptTrackerStateSnapshot,
   fetchTrackerStateSnapshot,
   getTrackerState,
@@ -44,6 +49,10 @@ export interface ActiveTrackerController {
   reloadAfterConflict: () => Promise<void>;
   retryRealtimeSync: () => void;
   discardPendingWrites: () => void;
+  saveEditedCustomCaps: (
+    original: CustomCapDefinitions,
+    edited: CustomCapDefinitions,
+  ) => Promise<void>;
 }
 
 export const useActiveTracker = ({
@@ -98,6 +107,59 @@ export const useActiveTracker = ({
     pendingWriteTaskRef.current = null;
     task?.();
   }, [clearPendingWriteTimer]);
+
+  /** Saves the confirmed edit after earlier autosaves and before accepting realtime snapshots. */
+  const saveEditedCustomCaps = useCallback(
+    async (original: CustomCapDefinitions, edited: CustomCapDefinitions) => {
+      if (!activeTrackerId || !canWriteRef.current) {
+        throw new Error("Tracker cap editing is unavailable.");
+      }
+
+      const session = writeSessionRef.current;
+      flushPendingWrite();
+      await pendingWriteRef.current;
+      if (session !== writeSessionRef.current || !canWriteRef.current) {
+        throw new Error("The tracker has unsaved changes.");
+      }
+      if (
+        stateConflictRef.current ||
+        JSON.stringify(getCustomCapDefinitions(latestDataRef.current)) !==
+          JSON.stringify(original)
+      ) {
+        throw new TrackerStateConflictError();
+      }
+      if (dirtyRef.current) throw new Error("The tracker has unsaved changes.");
+      if (JSON.stringify(original) === JSON.stringify(edited)) return;
+
+      const nextState = applyCustomCapDefinitions(
+        latestDataRef.current,
+        edited,
+      );
+      editVersionRef.current += 1;
+      dirtyRef.current = true;
+      const write = saveTrackerState(activeTrackerId, nextState, true);
+      pendingWriteRef.current = write.catch(() => {});
+      try {
+        await write;
+        if (session === writeSessionRef.current) {
+          skipNextWriteRef.current = true;
+          setData(nextState);
+        }
+      } catch (error) {
+        if (
+          error instanceof TrackerStateConflictError &&
+          session === writeSessionRef.current
+        ) {
+          stateConflictRef.current = true;
+          setStateConflict(true);
+        }
+        throw error;
+      } finally {
+        if (session === writeSessionRef.current) dirtyRef.current = false;
+      }
+    },
+    [activeTrackerId, flushPendingWrite, setData],
+  );
 
   const enqueueSave = useCallback(
     (
@@ -478,5 +540,6 @@ export const useActiveTracker = ({
     reloadAfterConflict,
     retryRealtimeSync,
     discardPendingWrites,
+    saveEditedCustomCaps,
   };
 };

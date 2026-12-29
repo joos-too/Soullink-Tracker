@@ -131,7 +131,17 @@ test("keeps custom caps after reload and reset and completes the run using arena
 
     const card = trackerCard(page, title);
     await expect(card.getByText("Custom", { exact: true })).toBeVisible();
+    await expect(
+      card.getByText("No gyms cleared", { exact: true }),
+    ).toBeVisible();
     await card.click();
+    await teamAddButton(page).click();
+    const addPokemonDialog = page.getByRole("dialog", { name: "Add Pokémon" });
+    const location = addPokemonDialog.getByRole("textbox", { name: /Area/ });
+    await location.fill("Northern cave");
+    await expect(location).not.toHaveAttribute("aria-autocomplete", "list");
+    await page.keyboard.press("Escape");
+    await expect(addPokemonDialog).toHaveCount(0);
     const cap = (name: string) =>
       page.getByRole("checkbox", { name: `Completed: ${name}` });
     await saveState(page, () => cap(arenaNames[0]).click());
@@ -163,6 +173,41 @@ test("keeps custom caps after reload and reset and completes the run using arena
       "aria-valuenow",
       "0",
     );
+    await page.getByRole("button", { name: "Change view" }).click();
+    const rivalLabel = "Mira (Northern Cave)";
+    const revealRival = page.getByRole("button", { name: "Reveal next rival" });
+    await expect(revealRival).toBeVisible();
+    await expect(page.getByText(rivalLabel, { exact: true })).toHaveCount(0);
+    await saveState(page, () => revealRival.click());
+    await expect(page.getByText(rivalLabel, { exact: true })).toBeVisible();
+    await expect(cap(rivalLabel)).toBeVisible();
+    await page.getByRole("button", { name: "Change view" }).click();
+    await saveState(page, () => cap(arenaNames[0]).click());
+    await page.getByRole("button", { name: "Edit caps" }).click();
+    const editor = page.getByRole("dialog", { name: "Edit caps" });
+    const arenaEditor = editor.getByRole("group", { name: "Arena caps" });
+    await arenaEditor
+      .getByLabel("Arena", { exact: true })
+      .first()
+      .fill("New Harbor");
+    const firstArena = arenaEditor.getByRole("group", { name: "Cap 1" });
+    await firstArena.getByRole("button", { name: "Move down" }).click();
+    await arenaEditor.getByRole("button", { name: "Add arena" }).click();
+    const addedArena = arenaEditor.getByRole("group", { name: "Cap 4" });
+    await addedArena.getByLabel("Arena", { exact: true }).fill("Final arena");
+    await addedArena.getByLabel("Level", { exact: true }).fill("50");
+    const [editResponse] = await Promise.all([
+      page.waitForResponse((response) =>
+        onRpc(response, "update_tracker_state_with_custom_caps"),
+      ),
+      editor.getByRole("button", { name: "Save", exact: true }).click(),
+    ]);
+    expect(editResponse.status()).toBe(200);
+    await expect(editor).toHaveCount(0);
+    await expect(cap("New Harbor")).toBeChecked();
+    await expect(cap("Final arena")).not.toBeChecked();
+    await page.reload();
+    await expect(cap("New Harbor")).toBeChecked();
   } finally {
     await deleteTestTracker(owner, title);
   }

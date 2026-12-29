@@ -8,6 +8,7 @@ import {
 import { normalizeLanguage } from "@/src/utils/language.ts";
 import SuggestionInput from "@/src/components/inputs/SuggestionInput.tsx";
 import { useMultiLocaleSearch } from "@/src/hooks/useMultiLocaleSearch.ts";
+import { CUSTOM_GAME_VERSION_ID } from "@/src/services/trackerGame.ts";
 
 interface LocationSuggestionInputProps {
   label: string;
@@ -38,14 +39,17 @@ const LocationSuggestionInput: React.FC<LocationSuggestionInputProps> = ({
     [i18n.language],
   );
   const multiLocaleSearch = useMultiLocaleSearch();
+  const isCustom = gameVersionId === CUSTOM_GAME_VERSION_ID;
   const typedLocationMatch = useMemo(
     () =>
-      findLocationByName(value, {
-        locale: language,
-        gameVersionId,
-        multiLocaleSearch,
-      }),
-    [gameVersionId, language, multiLocaleSearch, value],
+      isCustom
+        ? null
+        : findLocationByName(value, {
+            locale: language,
+            gameVersionId,
+            multiLocaleSearch,
+          }),
+    [gameVersionId, isCustom, language, multiLocaleSearch, value],
   );
   const fetchSuggestions = useCallback(
     (term: string) =>
@@ -71,7 +75,7 @@ const LocationSuggestionInput: React.FC<LocationSuggestionInputProps> = ({
         onChange(nextValue);
         onSelectedSlugChange?.("");
       }}
-      fetchSuggestions={fetchSuggestions}
+      fetchSuggestions={isCustom ? undefined : fetchSuggestions}
       isOpen={isOpen}
       placeholder={placeholder || t("common.locationPlaceholder")}
       disabled={disabled}

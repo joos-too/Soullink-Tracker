@@ -7,7 +7,7 @@ interface SuggestionInputProps<TSuggestion = string> {
   label?: React.ReactNode;
   value: string;
   onChange: (value: string) => void;
-  fetchSuggestions: (term: string) => Promise<TSuggestion[]>;
+  fetchSuggestions?: (term: string) => Promise<TSuggestion[]>;
   isOpen: boolean;
   placeholder?: string;
   disabled?: boolean;
@@ -58,7 +58,7 @@ const SuggestionInput = <TSuggestion,>({
   useEffect(() => {
     const seq = ++searchSeq.current;
 
-    if (!isOpen || !focused || disabled) {
+    if (!fetchSuggestions || !isOpen || !focused || disabled) {
       setSuggestions([]);
       setLoading(false);
       setOpen(false);
@@ -170,11 +170,11 @@ const SuggestionInput = <TSuggestion,>({
           className={`w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 disabled:opacity-50 disabled:cursor-not-allowed ${focusRingInputClasses} ${inputClassName}`}
           placeholder={placeholder}
           required={required}
-          aria-autocomplete="list"
-          aria-expanded={open}
+          aria-autocomplete={fetchSuggestions ? "list" : undefined}
+          aria-expanded={fetchSuggestions ? open : undefined}
         />
         {endAdornment}
-        {open ? (
+        {fetchSuggestions && open ? (
           <div className="scrollbar-hidden absolute z-10 mt-1 w-full max-h-56 overflow-auto rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg">
             {loading ? (
               <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">

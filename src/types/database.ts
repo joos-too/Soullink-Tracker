@@ -324,6 +324,28 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      update_tracker_state_with_custom_caps: {
+        Args: {
+          p_expected_revision: number;
+          p_state: Json;
+          p_tracker_id: string;
+        };
+        Returns: {
+          revision: number;
+          schema_version: number;
+          state: NonNullable<Json>;
+          summary: NonNullable<Json>;
+          tracker_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "tracker_states";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       update_tracker_state: {
         Args: {
           p_expected_revision: number;

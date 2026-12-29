@@ -592,7 +592,7 @@ const HomePage: React.FC<HomePageProps> = ({
                 const game = resolveTrackerGame(tracker.gameVersionId);
                 const isCompleted = summary?.championDone === true;
                 const progressLabel =
-                  typeof doneCapsCount === "number"
+                  typeof doneCapsCount === "number" && doneCapsCount > 0
                     ? game.kind === "custom"
                       ? isCompleted
                         ? t("tracker.infoPanel.challengeComplete")

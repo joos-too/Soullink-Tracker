@@ -59,6 +59,34 @@ select is(summary -> 'championDone', 'true'::jsonb, 'three arena caps can comple
 from public.tracker_states where tracker_id = (select id from custom_tracker);
 select is(summary ->> 'progressPct', '100', 'completed custom run is at 100 percent')
 from public.tracker_states where tracker_id = (select id from custom_tracker);
+
+select lives_ok(
+  $$select public.update_tracker_state_with_custom_caps(tracker_id, revision,
+    jsonb_set(state, '{levelCaps,0,arena}', '"Renamed arena"'))
+    from public.tracker_states where tracker_id = (select id from custom_tracker)$$,
+  'explicit cap edits can change a completed arena definition'
+);
+select is(state #>> '{levelCaps,0,arena}', 'Renamed arena', 'edited definition is persisted')
+from public.tracker_states where tracker_id = (select id from custom_tracker);
+select is(summary ->> 'progressPct', '100', 'editing an arena name preserves earned progress')
+from public.tracker_states where tracker_id = (select id from custom_tracker);
+select throws_ok(
+  $$select public.update_tracker_state_with_custom_caps(tracker_id, revision - 1, state)
+    from public.tracker_states where tracker_id = (select id from custom_tracker)$$,
+  'PT409', 'state_revision_conflict', 'the cap editor cannot save over a newer revision'
+);
+select throws_ok(
+  $$select public.update_tracker_state_with_custom_caps(tracker_id, revision,
+    jsonb_set(state, '{levelCaps,1,id}', '1'))
+    from public.tracker_states where tracker_id = (select id from custom_tracker)$$,
+  '23514', 'invalid_custom_tracker_caps', 'the editor rejects duplicate cap IDs'
+);
+select throws_ok(
+  $$select public.update_tracker_state_with_custom_caps(tracker_id, revision,
+    jsonb_set(state, '{runStartedAt}', '1234567890'))
+    from public.tracker_states where tracker_id = (select id from custom_tracker)$$,
+  '22023', 'invalid_custom_cap_edit', 'the cap editor cannot change unrelated state'
+);
 select lives_ok('set constraints all immediate', 'custom tracker satisfies deferred constraints');
 
 select * from finish();

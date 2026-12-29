@@ -90,6 +90,16 @@ export const de = {
       "Passe die Filter an oder setze sie zurück, um deine Tracker zu sehen.",
   },
   modals: {
+    editCustomCaps: {
+      title: "Caps bearbeiten",
+      progress:
+        "Bestehende Caps behalten ihren Fortschritt. Neue Caps starten offen.",
+      saving: "Speichert …",
+      conflict:
+        "Der Tracker wurde geändert. Schließe den Dialog und öffne ihn mit dem aktuellen Stand erneut.",
+      saveError:
+        "Die Caps konnten nicht gespeichert werden. Versuche es erneut.",
+    },
     common: {
       loadingSuggestions: "Lade Vorschläge…",
       noMatches: "Keine Treffer",

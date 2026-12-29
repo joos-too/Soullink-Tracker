@@ -67,6 +67,7 @@ export const subscribeToTrackerState = (
         onValueChange(null);
         return;
       }
+      if (snapshot.revision < (stateRevisions.get(trackerId) ?? 0)) return;
       const accepted = onValueChange(snapshot.state);
       if (accepted !== false) stateRevisions.set(trackerId, snapshot.revision);
     },
@@ -101,6 +102,7 @@ export const getTrackerState = async (
 export const saveTrackerState = async (
   trackerId: string,
   state: AppState,
+  editCustomCaps = false,
 ): Promise<void> => {
   let expectedRevision = stateRevisions.get(trackerId);
   if (expectedRevision === undefined) {
@@ -108,11 +110,9 @@ export const saveTrackerState = async (
     if (!snapshot) throw new Error("Tracker state was not found.");
     expectedRevision = snapshot.revision;
   }
-  const updatedState = await updateSupabaseTrackerState(
-    trackerId,
-    expectedRevision,
-    state,
-  );
+  const updatedState = editCustomCaps
+    ? await updateSupabaseTrackerState(trackerId, expectedRevision, state, true)
+    : await updateSupabaseTrackerState(trackerId, expectedRevision, state);
   stateRevisions.set(trackerId, updatedState.revision);
 };
 

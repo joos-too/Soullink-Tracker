@@ -184,6 +184,13 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
     );
   };
 
+  /** Applies a game choice and closes the version picker. */
+  const handleVersionSelect = (versionId: string) => {
+    setGameVersionId(versionId);
+    setVersionError(false);
+    setShowVersionPicker(false);
+  };
+
   const handleSubmit = async (event: React.SubmitEvent) => {
     event.preventDefault();
     if (!gameVersionId) {
@@ -299,28 +306,22 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
                 inert={!showVersionPicker}
                 className={`transform-gpu ${showVersionPicker ? "mt-3 max-h-80 opacity-100" : "max-h-0 opacity-0 pointer-events-none"} transition-all duration-300 ease-in-out overflow-hidden`}
               >
-                <button
-                  type="button"
-                  aria-pressed={isCustom}
-                  disabled={!showVersionPicker || isSubmitting}
-                  onClick={() => {
-                    setGameVersionId(CUSTOM_GAME_VERSION_ID);
-                    setVersionError(false);
-                    setShowVersionPicker(false);
-                  }}
-                  className={`mb-2 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-sm font-semibold text-gray-800 dark:text-gray-100 ${focusRingClasses}`}
-                >
-                  {t("gameData.games.custom")}
-                </button>
                 <GameVersionPicker
                   value={gameVersionId}
-                  isInteractive={showVersionPicker}
-                  onSelect={(versionId) => {
-                    setGameVersionId(versionId);
-                    setVersionError(false);
-                    setShowVersionPicker(false);
-                  }}
+                  isInteractive={showVersionPicker && !isSubmitting}
+                  onSelect={handleVersionSelect}
                 />
+                <div className="mx-1.5 border-t border-gray-200 pt-3 pb-0.5 sm:mr-2 dark:border-gray-700">
+                  <button
+                    type="button"
+                    aria-pressed={isCustom}
+                    disabled={!showVersionPicker || isSubmitting}
+                    onClick={() => handleVersionSelect(CUSTOM_GAME_VERSION_ID)}
+                    className={`w-full rounded-md bg-[#ce4805] px-3 py-1.5 text-xs font-bold text-white enabled:hover:bg-orange-700 aria-pressed:ring-2 aria-pressed:ring-orange-400 ${focusRingClasses}`}
+                  >
+                    {t("gameData.games.custom")}
+                  </button>
+                </div>
               </div>
               {versionError && (
                 <p
@@ -355,39 +356,41 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
                 )}
               </>
             )}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <label
-                  htmlFor={allPokemonAndItemsId}
-                  className="text-sm font-semibold text-gray-700 dark:text-gray-200"
-                >
-                  {t("modals.createTracker.allPokemonAndItemsLabel")}
-                </label>
-                <Tooltip
-                  side={localeTag == "EN" ? "right" : "top"}
-                  content={t(
-                    "modals.createTracker.allPokemonAndItemsDescription",
-                  )}
-                >
-                  <span
-                    className="text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 cursor-help"
-                    aria-label={t(
-                      "modals.createTracker.allPokemonAndItemsTooltipLabel",
+            {gameVersionId && (
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <label
+                    htmlFor={allPokemonAndItemsId}
+                    className="text-sm font-semibold text-gray-700 dark:text-gray-200"
+                  >
+                    {t("modals.createTracker.allPokemonAndItemsLabel")}
+                  </label>
+                  <Tooltip
+                    side={localeTag == "EN" ? "right" : "top"}
+                    content={t(
+                      "modals.createTracker.allPokemonAndItemsDescription",
                     )}
                   >
-                    <FiInfo size={16} />
-                  </span>
-                </Tooltip>
+                    <span
+                      className="text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 cursor-help"
+                      aria-label={t(
+                        "modals.createTracker.allPokemonAndItemsTooltipLabel",
+                      )}
+                    >
+                      <FiInfo size={16} />
+                    </span>
+                  </Tooltip>
+                </div>
+                <ToggleSwitch
+                  id={allPokemonAndItemsId}
+                  checked={isCustom || allPokemonAndItems}
+                  onChange={setAllPokemonAndItems}
+                  disabled={isSubmitting || isCustom}
+                  size="sm"
+                  ariaLabel={t("modals.createTracker.allPokemonAndItemsLabel")}
+                />
               </div>
-              <ToggleSwitch
-                id={allPokemonAndItemsId}
-                checked={isCustom || allPokemonAndItems}
-                onChange={setAllPokemonAndItems}
-                disabled={isSubmitting || isCustom}
-                size="sm"
-                ariaLabel={t("modals.createTracker.allPokemonAndItemsLabel")}
-              />
-            </div>
+            )}
             <div>
               <label className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2 block">
                 {t("modals.createTracker.rulesetLabel")}

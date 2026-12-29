@@ -23,6 +23,7 @@ interface InfoPanelProps {
   onLevelCapToggle: (index: number) => void;
   onRivalCapToggleDone: (index: number) => void;
   onRivalCapReveal: (index: number) => void;
+  onEditCustomCaps?: () => void;
   onStatChange: (stat: keyof Stats, value: string) => void;
   onPlayerStatChange: (
     group: keyof Stats,
@@ -53,6 +54,7 @@ const InfoPanel: React.FC<InfoPanelProps> = ({
   onLevelCapToggle,
   onRivalCapToggleDone,
   onRivalCapReveal,
+  onEditCustomCaps,
   onPlayerStatChange,
   legendaryTrackerEnabled,
   rivalCensorMode,
@@ -101,6 +103,7 @@ const InfoPanel: React.FC<InfoPanelProps> = ({
           onLevelCapToggle={onLevelCapToggle}
           onRivalCapToggleDone={onRivalCapToggleDone}
           onRivalCapReveal={onRivalCapReveal}
+          onEditCustomCaps={onEditCustomCaps}
           rivalCensorMode={rivalCensorMode}
           hardcoreModeEnabled={hardcoreModeEnabled}
           gameVersion={gameVersion}

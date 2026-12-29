@@ -8,7 +8,7 @@ import type {
   UserSettings,
 } from "@/src/types/domain.ts";
 import { BadgeImage, RivalImage } from "@/src/components/images/GameImages.tsx";
-import { FiEye, FiEyeOff, FiRefreshCw } from "react-icons/fi";
+import { FiEdit2, FiEye, FiEyeOff, FiRefreshCw } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
 import {
   getLocalizedArenaLabel,
@@ -29,6 +29,7 @@ interface LevelcapsProps {
   onLevelCapToggle: (index: number) => void;
   onRivalCapToggleDone: (index: number) => void;
   onRivalCapReveal: (index: number) => void;
+  onEditCustomCaps?: () => void;
   rivalCensorMode: RivalCensorMode;
   hardcoreModeEnabled: boolean;
   gameVersion?: GameVersion;
@@ -57,6 +58,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
   onLevelCapToggle,
   onRivalCapToggleDone,
   onRivalCapReveal,
+  onEditCustomCaps,
   rivalCensorMode,
   hardcoreModeEnabled,
   gameVersion,
@@ -386,6 +388,8 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
           );
         }
 
+        const rivalName = resolvePreferredRivalName(cap);
+        const customLabel = `${rivalName} (${cap.location})`;
         return (
           <div key={cap.id}>
             <div
@@ -404,7 +408,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
                     }
                   }}
                   aria-label={t("tracker.infoPanel.completedArena", {
-                    target: resolvePreferredRivalName(cap),
+                    target: isCustom ? customLabel : rivalName,
                   })}
                   className={`h-5 w-5 accent-green-600 shrink-0 ${
                     isRivalCapActive ? "cursor-pointer" : "cursor opacity-70"
@@ -415,7 +419,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
                   className="text-sm text-gray-800 dark:text-gray-300 wrap-break-word"
                 >
                   {isCustom
-                    ? cap.location
+                    ? customLabel
                     : getLocalizedRivalLocation(
                         t,
                         versionId,
@@ -430,7 +434,7 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
                     rival={cap.rival}
                     preferences={rivalPreferences}
                     defaultPreferences={gameVersion?.defaultRivalPreferences}
-                    displayName={resolvePreferredRivalName(cap)}
+                    displayName={rivalName}
                   />
                 )}
                 <span className="font-bold text-lg text-gray-800 dark:text-gray-200 text-center">
@@ -447,6 +451,17 @@ const Levelcaps: React.FC<LevelcapsProps> = ({
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-300 dark:border-gray-700 overflow-hidden flex flex-col">
       <div className="relative shrink-0">
+        {isCustom && !readOnly && onEditCustomCaps && (
+          <button
+            type="button"
+            onClick={onEditCustomCaps}
+            className={`absolute left-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-white/70 ring-1 ring-white/25 hover:text-white ${focusRingTightClasses}`}
+            aria-label={t("modals.editCustomCaps.title")}
+            title={t("modals.editCustomCaps.title")}
+          >
+            <FiEdit2 size={14} />
+          </button>
+        )}
         <h2
           className="text-center p-2 text-white font-press-start text-[10px] motion-safe:transition-colors duration-300"
           style={{

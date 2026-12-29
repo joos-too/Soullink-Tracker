@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FiArrowDown, FiArrowUp, FiPlus, FiX } from "react-icons/fi";
 import {
@@ -32,6 +32,7 @@ export default function CustomCapFields({
 }: CustomCapFieldsProps) {
   const { t } = useTranslation();
   const fieldsId = useId();
+  const nextId = useRef(Math.max(0, ...rows.map(({ id }) => id)) + 1);
   const prefix = "modals.createTracker.customCaps";
   const fields =
     kind === "arena"
@@ -142,10 +143,7 @@ export default function CustomCapFields({
         type="button"
         className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-green-700 dark:text-green-400 ${focusRingClasses}`}
         onClick={() =>
-          onChange([
-            ...rows,
-            { id: Math.max(0, ...rows.map(({ id }) => id)) + 1, ...blankCap },
-          ])
+          onChange([...rows, { id: nextId.current++, ...blankCap }])
         }
       >
         <FiPlus />{" "}

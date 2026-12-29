@@ -63,8 +63,8 @@ export const en = {
     fallenPokemon: "Lost",
     completedBadge: "Completed",
     progressFallback: "No gyms cleared",
-    customCapsDone_one: "{{count}} arena cleared",
-    customCapsDone_other: "{{count}} arenas cleared",
+    customCapsDone_one: "{{count}} gym cleared",
+    customCapsDone_other: "{{count}} gyms cleared",
     privateTracker: "Private tracker",
     publicTracker: "Public tracker",
     rulesetEditor: "Edit rulesets",
@@ -89,6 +89,14 @@ export const en = {
       "Try adjusting or resetting the filters to see your trackers.",
   },
   modals: {
+    editCustomCaps: {
+      title: "Edit caps",
+      progress: "Existing caps keep their progress. New caps start incomplete.",
+      saving: "Saving…",
+      conflict:
+        "The tracker changed. Close the dialog and reopen it with the latest state.",
+      saveError: "Could not save the caps. Try again.",
+    },
     common: {
       loadingSuggestions: "Loading suggestions…",
       noMatches: "No matches found",

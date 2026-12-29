@@ -434,15 +434,21 @@ export const updateSupabaseTrackerState = async (
   trackerId: string,
   expectedRevision: number,
   state: AppState,
+  editCustomCaps = false,
 ): Promise<TrackerStateRow> => {
   const { data, error } = await withTrackerRequestTimeout((signal) =>
     Promise.resolve(
       getSupabaseClient()
-        .rpc("update_tracker_state", {
-          p_tracker_id: trackerId,
-          p_expected_revision: expectedRevision,
-          p_state: toPersistedTrackerState(state),
-        })
+        .rpc(
+          editCustomCaps
+            ? "update_tracker_state_with_custom_caps"
+            : "update_tracker_state",
+          {
+            p_tracker_id: trackerId,
+            p_expected_revision: expectedRevision,
+            p_state: toPersistedTrackerState(state),
+          },
+        )
         .abortSignal(signal),
     ),
   );
